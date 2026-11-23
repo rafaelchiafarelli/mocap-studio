@@ -44,7 +44,7 @@ Diagrams: [`docs/diagrams/architecture.drawio`](docs/diagrams/architecture.drawi
 | [`mocap-camera-app`](mocap-camera-app) | tablets/phones (Android) | P2 | turns a device into a STREAM camera for the recorder |
 | [`mocap-extract`](mocap-extract) | processing PC | P3 extract | alignment, calibration, FreeMoCap body + hands, per-camera quality |
 | [`mocap-adapt`](mocap-adapt) | processing PC | P4 adapt | one timeline, smoothing, feet on the floor → `MocapTake` |
-| [`mocap-blender`](mocap-blender) | processing PC (Blender) | P5 Blender | Blender add-on: animated empties, NLA layers |
+| [`mocap-blender`](mocap-blender) | processing PC (Blender) | P5 Blender | Blender add-on: animated empties, NLA layers; `control_surface/`: the DJ-Tech 4-Mix MIDI controller as part of Blender's interface (docs in `control_surface/docs/`) |
 | [`mocap-sync-fw`](mocap-sync-fw) | ESP32 | — | LED flash sync firmware, **parked** |
 | [`mocap-preprod`](mocap-preprod) | workstation (Claude Code / Copilot) | film pre-production | AI agents that take a script to a creator-reviewed brief, worklist and specialist specifications |
 | [`mocap-audio`](mocap-audio) | processing PC | film sound | local audio/score exploration stack |
