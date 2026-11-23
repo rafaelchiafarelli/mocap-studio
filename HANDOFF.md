@@ -171,7 +171,7 @@ script ─▶ mocap-preprod agents ─▶ creative brief + worklist ─▶ speci
 | `mocap-sync-fw` | ESP32 LED flash firmware | **Parked**, not scheduled |
 | `mocap-extract` | Processing PC: P3, intake + `watch` listener, alignment, calibration, FreeMoCap, **per-camera metrics** | `baseline` in progress: body/2, quality and watch open |
 | `mocap-adapt` | P4: smoothing, feet on the floor, `MocapTake` | `baseline` planned, not active |
-| `mocap-blender` | P5: add-on, animated empties, NLA; film tools | `mvp` tasks done, on hold; `baseline`, `integration` planned; `environments` proposed |
+| `mocap-blender` | P5: add-on, animated empties, NLA; film tools; control surface (DJ-Tech 4-Mix) | `mvp` tasks done, on hold; `baseline`, `integration` planned; `environments` proposed; `control-surface` working (0.1.49, tasks 1–47 on branch `47-documentation`; docs `control_surface/docs/`) |
 | `mocap-preprod` | pre-production agents (readiness, decisions, 7 specialists) | `preprod-link` in progress; bugs backlog |
 | `mocap-audio` | audio generation survey + shared utilities | No initiatives |
 | `mocap-dashboard` | film workflow dashboard (Python + React) | `workflow-dashboard` planning; first slice ported to Python |
