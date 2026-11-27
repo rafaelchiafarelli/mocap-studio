@@ -41,7 +41,7 @@
 
 - `skin_waves.py`: sway and travelling waves on the skin as one bounded offset per vertex, and the body regions they use.
 
-- `foot_impact.py`: when each foot touches the ground, and the pulse it sends up the body.
+- `foot_impact.py`: when each foot touches the ground, how fast it came down, and the pulse it sends up the body; `landing_scales` makes each pulse proportional to the landing speed against a reference (up to twice), and `pulses` takes them as `scales` (without them, every touchdown is full size).
 
 ## Key facts / gotchas
 

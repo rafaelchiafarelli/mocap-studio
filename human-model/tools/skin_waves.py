@@ -45,16 +45,23 @@ def main(args) -> int:
     normals = posed_normals(positions, tris)
     drive = sw.inertia(positions, normals, fps)
     impact = table["impact"]
-    events, field = [], None
+    events, field, landing = [], None, {}
     if impact["size"] > 0:
         edges = fd.edges_of(tris)
         heels = d["feet"][:, :, 2]
-        events = [fi.touchdowns(heels[:, i].astype(float), fps) for i in range(2)]
+        found = [fi.touchdowns(heels[:, i].astype(float), fps, speeds=True) for i in range(2)]
+        events = [e for e, _ in found]
+        # impact.ref_speed > 0: each pulse in proportion to how fast that foot came down (rig-danca, 2026-11-15: in a dance
+        # a foot set down at 7 cm/s got a walk's full heel strike and the breasts bounced for no reason); 0 keeps the walk's
+        # every touchdown at full size
+        ref = float(impact.get("ref_speed", 0.0))
+        scales = [fi.landing_scales(v, ref) for _, v in found] if ref > 0 else None
+        landing = {"speeds_m_s": [[round(x, 3) for x in v] for _, v in found], "scales": [[round(x, 3) for x in g] for g in scales] if scales else None}
         distance = []
         for foot in d["foot_rest"].astype(float):
             sources = np.nonzero(np.linalg.norm(rest - foot, axis=1) < 0.07)[0]
             distance.append(fd.surface_distance(rest, edges, sources.tolist(), 3.0))
-        field = fi.pulses(events, normals, distance, fps, size=impact["size"], width=impact["width_s"], speed=impact["speed"], reach=impact["reach"])
+        field = fi.pulses(events, normals, distance, fps, size=impact["size"], width=impact["width_s"], speed=impact["speed"], reach=impact["reach"], scales=scales)
     out, steps = sw.simulate(rest, tris, values, drive, fps, pulses=field)
     dent = np.zeros_like(out)
     if "hands" in d.files:
@@ -65,7 +72,7 @@ def main(args) -> int:
         where = mask > 0.5
         report[region] = {"vertices": int(where.sum()), "peak_mm": float(np.abs(out[:, where]).max() * 1000) if where.any() else 0.0, "rms_mm": float(np.sqrt((out[:, where] ** 2).mean()) * 1000) if where.any() else 0.0}
     np.savez_compressed(args[1], offsets=out, rest=rest.astype(np.float32), tris=tris, first=d["first"], **{f"mask_{k}": v.astype(np.float32) for k, v in masks.items()})
-    Path(args[1]).with_suffix(".json").write_text(json.dumps({"substeps": steps, "contact_frames": int((dent.max(axis=1) > 0.0005).sum()), "deepest_dent_mm": float(dent.max() * 1000), "touchdowns_s": events, "peak_drive_ms2": float(np.percentile(np.abs(drive), 99.9)), "regions": report, "table": table}, indent=1), encoding="utf-8")
+    Path(args[1]).with_suffix(".json").write_text(json.dumps({"substeps": steps, "contact_frames": int((dent.max(axis=1) > 0.0005).sum()), "deepest_dent_mm": float(dent.max() * 1000), "touchdowns_s": events, "touchdown_landing": landing, "peak_drive_ms2": float(np.percentile(np.abs(drive), 99.9)), "regions": report, "table": table}, indent=1), encoding="utf-8")
     print("passos por quadro", steps, "toques no chão", [len(e) for e in events], "quadros com a mão encostada", int((dent.max(axis=1) > 0.0005).sum()), "afundamento máximo %.1f mm" % (dent.max() * 1000))
     for region, r in report.items():
         print(f"{region:10} {r['vertices']:5} vertices  pico {r['peak_mm']:6.1f} mm  rms {r['rms_mm']:5.2f} mm")

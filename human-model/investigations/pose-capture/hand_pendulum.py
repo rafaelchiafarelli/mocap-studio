@@ -70,21 +70,48 @@ rig.data.pose_position = "REST"
 bpy.context.view_layer.update()
 to_arm = np.array(rig.matrix_world.inverted() @ body.matrix_world)
 nail_g = body.vertex_groups["fingernails"].index
-nails = np.array([(to_arm @ np.array(list(v.co) + [1.0]))[:3] for v in body.data.vertices
+# the nails where the body really is: evaluated at rest with its shape keys, Mask and Subsurf off so indices hold. Read from
+# body.data (MPFB's base mesh, no shape keys) they lay away from the rig's hands on a body shaped far from the base, the palm
+# came out on the back of the hand and every finger bent backwards (Rafael, 2026-11-15, 2nd_test_female: "já tínhamos visto
+# isso diversas vezes")
+_shown = [(m, m.show_viewport) for m in body.modifiers if m.type in ("MASK", "SUBSURF", "NODES")]
+for m, _ in _shown:
+    m.show_viewport = False
+bpy.context.view_layer.update()
+_ev = body.evaluated_get(bpy.context.evaluated_depsgraph_get())
+_me = _ev.to_mesh()
+_co = np.empty(len(_me.vertices) * 3)
+_me.vertices.foreach_get("co", _co)
+_ev.to_mesh_clear()
+for m, on in _shown:
+    m.show_viewport = on
+_co = _co.reshape(-1, 3)
+nails = np.array([(to_arm @ np.array(list(_co[v.index]) + [1.0]))[:3] for v in body.data.vertices
                   if any(g.group == nail_g and g.weight > 0.5 for g in v.groups)])
 rig.data.pose_position = "POSE"
 bpy.context.view_layer.update()
 head = lambda b: rest(b)[:3, 3]
 tail = lambda b: (rest(b) @ np.array([0.0, Bn[b].length, 0.0, 1.0]))[:3]
 side_data = {}
+NAIL_CHECK = {}  # per side: how near the nails found are to the middle fingertip, and whether the rest curl agrees
 for s in "LR":
     along = tail(f"hand.{s}") - head(f"hand.{s}")
     knuckles = head(f"f_index.01.{s}") - head(f"f_pinky.01.{s}")
     n = np.cross(knuckles, along)
     n /= np.linalg.norm(n)
     tip_mid = (head(f"f_middle.03.{s}") + tail(f"f_middle.03.{s}")) / 2
-    nail = nails[np.argsort(np.linalg.norm(nails - tip_mid, axis=1))[:6]].mean(axis=0)
+    near = np.argsort(np.linalg.norm(nails - tip_mid, axis=1))[:6]
+    nail = nails[near].mean(axis=0)
     palm = -n if np.dot(nail - tip_mid, n) > 0 else n
+    # a second, independent cue: MPFB's rest fingers curl a little towards the palm, so the middle finger's tip lies on the
+    # palm's side of the line from its knuckle along the hand
+    knuckle = head(f"f_middle.01.{s}")
+    tip = tail(f"f_middle.03.{s}")
+    curl = (tip - knuckle) - np.dot(tip - knuckle, along / np.linalg.norm(along)) * along / np.linalg.norm(along)
+    NAIL_CHECK[s] = {"nail_to_fingertip_mm": round(float(np.linalg.norm(nail - tip_mid)) * 1000, 1),
+                     "curl_agrees": bool(np.dot(curl, palm) > 0)}
+    if np.linalg.norm(nail - tip_mid) > 0.03 or np.dot(curl, palm) <= 0:
+        raise SystemExit(f"hand_pendulum: the palm of hand.{s} is unsure ({NAIL_CHECK[s]}): stop rather than bend the fingers backwards")
     # each finger joint: the local axis (X or Z) and way that moves the bone's tip towards the palm
     chains = {}
     for finger, palm_bone in list(FINGERS.items()) + [("thumb", f"palm.01")]:
@@ -334,7 +361,7 @@ for t, f in enumerate(frames):
 
 bpy.ops.wm.save_as_mainfile(filepath=out)
 rng = lambda a: [round(float(np.min(a)), 1), round(float(np.max(a)), 1)]
-report = {"frames": len(frames), "substeps": S, "params": params_path, "diagnostico": diag}
+report = {"frames": len(frames), "substeps": S, "params": params_path, "diagnostico": diag, "palma": NAIL_CHECK}
 for s in "LR":
     r = rec[s]
     th = np.array(r["th"])

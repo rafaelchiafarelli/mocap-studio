@@ -7,3 +7,5 @@ Any film or file that uses bones or motion from this model carries these, per th
 - **Full-body model** (MIT): Copyright (c) 2015 Stanford University. Rajagopal A. et al., IEEE TBME 63(10), 2016; Delp S. L. et al., IEEE TBME 54(11), 2007.
 - **Walking data** (CC BY 4.0): Fukuchi C. A., Fukuchi R. K., Duarte M., "A public dataset of overground and treadmill walking kinematics and kinetics in healthy individuals", PeerJ 6:e4640, 2018.
 - **MakeHuman base mesh and assets** (CC0, no credit required), built through MPFB (GPL-3.0+).
+- **Sundress** (CC BY, MakeHuman Community asset), by WojackOWL: the long sundress of the SundressBundle (`MH/Sundress`, `.mhclo` for MakeHuman's hm08 base mesh, with its textures). Altered: fitted to our body, pushed off the skin, weighted to the rig and simulated as cloth (`investigations/rig-danca/dress_dance.py`).
+- **Rigify** (GPL-2.0+, Blender's bundled add-on): the control rig generated from MPFB's metarig (`investigations/rig-danca/rig_controls.py`).
