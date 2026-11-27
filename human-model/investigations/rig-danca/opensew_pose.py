@@ -8,6 +8,8 @@ the body two ways, side by side, to switch on and off.
   baking, kept here, nothing baked). The dance's keys are taken off both rigs.
 - Controls keyed at rest on frame 1 (where the garments were sewn; the cloth starts from there); no example pose
   (Rafael, 2026-11-26: the dance's pose at frame 200 turned and moved the whole body). The scene runs 1..FRAMES.
+- `--fixar K` (default 5): the live cloth pinned by how tight it fits at rest, goal carried by the rig; 0 = no pin.
+- Saved in Pose Mode on HM_controles, drawn in front of the body.
 - Collection `roupa_tecido`: the sewn garments with opensew's cloth (sim.setup_cloth, layers: the T-shirt over the
   trousers), live, cache from frame 1. Blender simulates only while frames advance from 1.
 - Collection `roupa_presa_ao_rig`: copies of them bound to HM_rig as opensew's Finalize does (weights from the body,
@@ -15,9 +17,13 @@ the body two ways, side by side, to switch on and off.
 """
 import json, sys
 import bpy
+from mathutils.bvhtree import BVHTree
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 out, report_path = argv[:2]
+# pin stiffness of the live cloth held by how tight it fits at rest (0 = no pin, as the first 06)
+PIN_K = float(argv[argv.index("--fixar") + 1]) if "--fixar" in argv else 5.0
+PIN_TIGHT, PIN_LOOSE, PIN_W = 0.006, 0.03, 0.8
 for m in ("bl_ext.user_default.mpfb", "clothing_design"):
     bpy.ops.preferences.addon_enable(module=m)
 from clothing_design import sim
@@ -93,6 +99,26 @@ sim.ensure_collider(ctx, body)
 for g in garments:
     sim.setup_cloth(ctx, g)
 sim.setup_layers(ctx)
+if PIN_K > 0:
+    # Rafael 2026-11-27: the T-shirt never stopped moving with the body still. It was not a swing that damping cuts
+    # (air damping 5-10 and spring damping x2-3 left it the same or worse) but the collar fighting the neck. Held by
+    # how tight it fits at rest, as rig-danca's dress: 0.8 within 6 mm of the skin, free from 3 cm, the goal carried
+    # by the rig (Armature before Cloth). Still body, frames 31-60: T-shirt 0.35 -> 0.14 mm/frame, trousers 0.10 -> 0.005.
+    e = body.evaluated_get(ctx.evaluated_depsgraph_get())
+    me = e.to_mesh()
+    tree = BVHTree.FromPolygons([e.matrix_world @ v.co for v in me.vertices], [tuple(p.vertices) for p in me.polygons])
+    e.to_mesh_clear()
+    for g in garments:
+        sim.bind_to_armature(ctx, g, body)
+        vg = g.vertex_groups.get("fixar") or g.vertex_groups.new(name="fixar")
+        for v in g.data.vertices:
+            dist = tree.find_nearest(g.matrix_world @ v.co)[3]
+            w = PIN_W if dist <= PIN_TIGHT else (0.0 if dist >= PIN_LOOSE else PIN_W * (PIN_LOOSE - dist) / (PIN_LOOSE - PIN_TIGHT))
+            vg.add([v.index], w, "REPLACE")
+        for m in g.modifiers:
+            if m.type == "CLOTH":
+                m.settings.vertex_group_mass, m.settings.pin_stiffness = "fixar", PIN_K
+rep["pin_stiffness"] = PIN_K
 for g in garments:
     for m in g.modifiers:
         if m.type == "CLOTH":
@@ -101,6 +127,14 @@ for g in garments:
     # without it 2 cm (2026-11-25 runs)
     rep[g.name] = [m.type for m in g.modifiers]
 ctx.view_layer.layer_collection.children[presa.name].hide_viewport = True
+# the controls drawn in front of the body, and the file opening in Pose Mode on them (Rafael, 2026-11-27)
+ctl.show_in_front = True
+for o in ctx.selected_objects:
+    o.select_set(False)
+ctl.select_set(True)
+ctx.view_layer.objects.active = ctl
+with ctx.temp_override(active_object=ctl, object=ctl):
+    bpy.ops.object.mode_set(mode="POSE")
 for g in garments:  # mark the caches outdated: the file opens with nothing simulated yet
     for m in g.modifiers:
         if m.type == "CLOTH":
