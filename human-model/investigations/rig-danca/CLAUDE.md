@@ -1,6 +1,6 @@
 # rig-danca — the captured dance through Rigify controls, with hands, breast springs, skin waves and a dress as cloth
 
-**Role:** investigation, not product code. Starts from [HANDOFF.md](HANDOFF.md) (Rafael, 2026-11-15: after pose-capture's tetrahedral body, controls for MPFB's armature moved by the capture, physics on top of the rig). Each step writes a numbered file to a review folder; nothing there is overwritten by another step.
+**Role:** investigation, not product code. The opensew-2 garment work (2026-11-24 to 28) hands off in [HANDOFF-opensew-2026-11-28.md](HANDOFF-opensew-2026-11-28.md). Starts from [HANDOFF.md](HANDOFF.md) (Rafael, 2026-11-15: after pose-capture's tetrahedral body, controls for MPFB's armature moved by the capture, physics on top of the rig). Each step writes a numbered file to a review folder; nothing there is overwritten by another step.
 - **v1:** `G:\mocap-studio-downloads\review\2026-11-15\rig_danca\`, Rafael's MPFB woman and the long Sundress, with the skin hidden under the bodice.
 - **v2:** `...\rig_danca_v2\`, `2nd_test_female` and the short one.
 - **v3:** `...\rig_danca_v3\`, the same with this code: the palm found on the shaped body, the keys smoothed, the garment held by how tight it fits, softer breast springs.
