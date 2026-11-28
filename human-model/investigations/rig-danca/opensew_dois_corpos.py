@@ -15,6 +15,7 @@ from mathutils import Vector
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 out, report_path = argv[:2]
+WITH_DRAFT = "--com-montada" in argv   # a third body, far left: the T-shirt as drafted, not sewn
 bpy.ops.wm.read_homefile(use_empty=True)
 for mod in ("rigify", "bl_ext.user_default.mpfb", "clothing_design"):
     bpy.ops.preferences.addon_enable(module=mod)
@@ -25,7 +26,9 @@ WOMAN = {"gender": 0.0, "age": 0.5, "muscle": 0.5, "weight": 0.5, "proportions":
          "height": 0.52, "cupsize": 0.55, "firmness": 0.6,
          "race": {"asian": 0.33, "caucasian": 0.33, "african": 0.33}}
 COLOURS = {"T-Shirt": (0.85, 0.2, 0.15, 1), "Trousers": (0.15, 0.25, 0.55, 1), "Dress": (0.2, 0.55, 0.3, 1)}
-SETS = [("camiseta_calca", ("TROUSERS", "TSHIRT"), -0.6), ("vestido", ("DRESS",), 0.6)]
+SETS = [("camiseta_calca", ("TROUSERS", "TSHIRT"), -0.6, True), ("vestido", ("DRESS",), 0.6, True)]
+if WITH_DRAFT:
+    SETS.insert(0, ("camiseta_montada", ("TSHIRT",), -1.8, False))
 ctx = bpy.context
 rep = {}
 
@@ -44,7 +47,7 @@ def neckline(g, neck_z):
             "barra": round(min(p.z for p in P), 3), "topo": round(max(p.z for p in P), 3)}
 
 
-for name, presets, dx in SETS:
+for name, presets, dx, sew in SETS:
     scene = ctx.scene
     body = HumanService.create_human(mask_helpers=True, detailed_helpers=True, extra_vertex_groups=True,
                                      feet_on_ground=True, scale=0.1, macro_detail_dict=WOMAN)
@@ -64,11 +67,15 @@ for name, presets, dx in SETS:
         bpy.ops.cd.add_garment(preset=p, fit=0.10)
         garments.append(build.garment_object(ctx, create=False))
     drafted = {g.cd.garment: neckline(g, neck_z) for g in garments}
-    for g in garments:
+    for g in garments if sew else []:
         scene.cd.garment_name = g.cd.garment
         scene.frame_set(1)
         bpy.ops.cd.sew()
         sim.freeze_garment(ctx, g)
+    if not sew:   # drafted only: no solver, no collision, it must not move
+        for g in garments:
+            for mod in [mm for mm in g.modifiers if mm.type in ("CLOTH", "COLLISION")]:
+                g.modifiers.remove(mod)
     rep[name] = {"pescoco": round(neck_z, 3),
                  "pecas": {g.cd.garment: {"montada": drafted[g.cd.garment], "costurada": neckline(g, neck_z)} for g in garments}}
     for g in garments:
