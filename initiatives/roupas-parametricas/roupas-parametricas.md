@@ -26,7 +26,8 @@
 - Each epic ends with Rafael's verdict on the review files in `G:\mocap-studio-downloads\review\<date>\`, each version in its own folder (nothing overwritten).
 - No render unless asked.
 
-## Open decisions (before epic 1 is implemented)
+## Decisions (2026-12-07)
 
-- **Where the package lives.** Today the code is investigation code in `rig-danca/`. Options: leave it there until epic 3, or move it in its own task to `human-model/roupas/` (one module per garment, the engine shared).
-- **Working copy.** This clone carries the `corpo-molas` chain (`epics`, `tasks` and a task branch). The skill allows one chain per clone, so this initiative's chain needs its own clone (for example `~/workspace/mocap-studio-roupas`), or waits for `corpo-molas`' current task to merge.
+- **Where the package lives:** in `human-model/investigations/rig-danca/` for now; moving it to its own folder is a task of its own when Rafael asks.
+- **Working copy:** this chain runs in its own clone, `~/workspace/mocap-studio-roupas`, because `~/workspace/mocap-studio` carries the `corpo-molas` chain. Its container branches (`features`, `epics`, `tasks`) stay local to that clone; only `roupas-parametricas`, the task branches and `dev` are pushed.
+- **Every result for both bodies,** Cibele and Carla, with a `.blend` to check by eye.

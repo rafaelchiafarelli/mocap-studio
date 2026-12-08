@@ -6,13 +6,14 @@
 - **Change 2, the waistband fit as a fixed step:** the waistband computed in `ficha_shorts.run` (elastic = the body's girth on the waistband line + 1 mm; rib band = the shell's finished waist; gathers from more band fabric, never a smaller waist) becomes a named step of the alteration, and `fichas_ard.json` `shorts_ARD031.cos` describes it (today it still says 0.92 of the waist, as `molde_ajuste.add_band` does for `molde_tamanho.py`, which this task leaves unchanged). The rise under the waist stays a parameter (`--cos-abaixo`, default 5).
 - **Change 3, the ease check:** the sheet's check table flags every ease under 1 cm (body measure against the altered pattern's) unless the garment is marked tight: a `justa` flag in the garment's entry of `fichas_ard.json` (`false` for ARD-031). Any ease under 1 mm is an error, tight or not.
 - **Seams stay matched:** after the alteration, every seam's two edges are the same length within 1 mm, and the notches of each seam meet within 1 mm. The check table shows both.
-- **Out:** `review\<date>\ficha_shorts\ficha_tecnica_v3\` (the sheet's HTML, its PNG by headless Chrome, `molde_shorts.json`). v2 stays as it is.
+- **Bodies:** Cibele and Carla, both (Rafael: "precisamos ver os dois casos"). Carla's lowered-line measures are made with `medir_linha_cos.py` as Cibele's were.
+- **Out:** `review\<date>\ficha_shorts\ficha_tecnica_v3\<personagem>\` (the sheet's HTML, its PNG by headless Chrome, `molde_shorts.json`). v2 stays as it is.
 - **Test (plain Python, in `hm.sh pytest`):** synthetic pieces (no ARADEFE data in the repository): a hip difference spread over three pieces by their widths, the shares summing to the difference, seams still matched; the ease check flags 0.5 cm unless `justa`, and refuses 0.05 cm.
 
 **Dependencies:** task 1 (the hip line); otherwise v2's (plain Python, numpy; the pattern zip and measures on G:). Headless Chrome on Windows for the PNG.
 
-**Pre-work:** task 1 done. Rafael answers which hip girth sets the size and the difference (below).
+**Pre-work:** task 1 done.
 
 **Open for Rafael:** whether the new size rule also replaces the old one for the jacket (`alter_jacket`), which this task leaves unchanged.
 
-**Open for Rafael:** which girth is "the hip" for the base size and the hip difference. Today it is the tape's fullest glute girth (Cibele 90.9 cm, size P), which is where ABNT's tables measure it. The new line's girth is much smaller (Cibele 80.8 cm) and would change the size.
+**Decided (Rafael, 2026-12-07):** the base size and the hip difference keep the tape's fullest glute girth (Cibele 90.9 cm), as ABNT measures it. The hip line only sets the height where each piece's width is read for the split.
