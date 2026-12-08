@@ -3,7 +3,7 @@ move sideways too: physics, not a rule).
 
     python3 human-model/blender_run.py --blend MOTION.blend human-model/investigations/rig-danca/breast_spring.py OUT.blend REPORT.json seios.json
 
-MOTION.blend has HM_rig keyed (drive_controls.py, hand_pendulum.py). Per side, the tip of the `breast.<side>` bone is a mass on
+MOTION.blend has HM_rig keyed (drive_controls.py). Per side, the tip of the `breast.<side>` bone is a mass on
 a spring that holds it where the posed chest puts it (its rest place, carried by the breast's parent). The spring's frequency
 is set per direction of the chest (vertical, lateral, front-back) and damped as a fraction of critical damping; it is driven
 by the acceleration of that rest place (the chest moving under the breast), so a turn swings it sideways and a bounce

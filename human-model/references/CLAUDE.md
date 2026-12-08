@@ -17,4 +17,4 @@
 
 ## Touchpoints
 
-[docs/sources-and-validation.md](../docs/sources-and-validation.md).
+Kept for the muscle work of `initiatives/corpo-molas/`; the earlier sources page is at tag `arquivo/modelo-humano-2026-12-07`.
