@@ -1,60 +1,25 @@
-# blender — scripts that run inside Blender
+# blender — shared Blender helpers and the face scripts
 
-**Role:** everything that needs `bpy`. Run with `blender_run.py`, so auto-run stays off and drivers use simple expressions only.
+**Role:** scripts that need `bpy`, kept after the 2026-12-07 pruning: `hmblender.py`, which the investigations import, and the face work of initiative `animation-face` (faders, lip contact), which the pruning left alone. The rest of this folder (the layered body's build, walk, folds, skin waves, muscles) is at tag `arquivo/modelo-humano-2026-12-07`. Run with `../blender_run.py`, so auto-run stays off and drivers use simple expressions only.
 
 **Entry points:** each script, with its arguments after `--`.
 
-**Inputs → Outputs:** `hmcore` outputs → `.blend` files, measurements, renders.
+**Inputs → Outputs:** a `.blend` (`--blend`) → `.blend` files, measurements, frames.
 
 ## Files
 
+- `posed_mesh.py`: reads the posed skin with helpers (Mask and Subsurf off), and measures where its triangles shrink against the rest mesh; used by the lip-contact scripts.
+- `face_character.py`: the animation body's woman with eyes, teeth, tongue, eyelashes and the 52 ARKit shapes (Faceunits 01, CC0), ready for the mouth faders (`--blend`; initiative `animation-face`).
+- `face_video.py`: plain close-up frames of a face, following the head, with display colours and textures so eyes show their irises; `boca_perfil` and `boca_tres_quartos` frame the mouth up close (`--blend`).
+- `lip_contact.py`: the lips seal at an M (as much as the faders' `mouthPress` asks), each point of a lip's edge meeting its partner on the other lip halfway, and at an F the lower lip goes to the upper incisors' edge (as much as `lipBite` asks); lips never go into the teeth; the give spreads into the lip; baked as a shape key per frame with contact, fader `lip_contact` on `HM_controls`. Re-run after the faders change (`--blend`; initiative `animation-face`, epic 2).
+- `face_dump.py`: the face's skin motion per frame, the rest skin and the face bones' weights, for `tools/face_tissue.py` (`--blend`).
+- `lip_contact_check.py`: per frame, the gap between the lips in 2 mm strips across the mouth, the share that touches, the lower lip against the upper teeth, and lips inside the teeth; with a folder, SVG cuts through the mouth at each M and F (`--blend`).
 - `hmblender.py`: shared helpers: meshes, drivers, render setup.
-- `posing.py`: joint rotations in the rest pose's axes.
-- `export_human.py`: MPFB human to arrays.
-- `assemble.py`: builds the model file.
-- `render_views.py`, `render_seq.py`: review stills and sequences.
-- `motion_check.py`: joints at their limits, mesh overlap between bones.
-- `breath_check.py`: rib cage at rest and at a full breath.
-- `hmmuscles.py`: fields as shape keys, muscle bodies on their own armature.
-- `volume_check.py`: muscle volume in test poses.
-- `contraction_check.py`: frontalis and zygomaticus, measured.
-- `export_blend.py`: exports a character that already exists as a `.blend`, in `export_human.py`'s format.
-- `add_fields.py`: adds muscle fields to such a file.
-- `speed_measure.py`: frames per second by layer.
-- `dump_take.py`, `key_take.py`, `render_take.py`: read a take's shapes, key a variant, render it.
-- `body_drive.py`: keys capture onto the rig by bone direction.
-- `feature_sheet.py`: renders what each morph target does.
-- `macro_sweep.py`: measures the skin per macro slider.
-- `recipe_from_file.py`: reads an MPFB human back into a recipe.
-- `list_controls.py`: everything a built file offers.
-- `editor_check.py`: checks the installed Human Model Editor without its interface.
-- `tape_check.py`: measures people with the editor's tape, optionally with stills of its lines.
-- `measure_sweep.py`: how far each slider moves each tape measure.
-- `walk_clearance.py`: skin against bones while walking.
-- `walk.py`: keys the walking cycle: the pelvis's tilt off the hip angle, toes rolling at push-off, the root from a soft contact, and each stance foot planted by correcting its leg; with `stop_steps`, more steps, shorter and slower each, end it standing.
-- `walk_check.py`: a walk file's root steps, the planted foot's slide and its height against the floor.
-- `muscle_sphere.py`: a liquid-filled sphere lifting a box, on our own solver: [docs/muscle-physics.md](../docs/muscle-physics.md).
-- `muscle_sphere_cloth.py`: the same on Blender's Cloth, kept as the record of its limits. `muscle_sphere.py` imports its mesh helpers.
-- `muscle_render.py`: renders either one to PNGs.
-- `body_view.py`: the layered body as a `.blend`, with its skin painted by zone and front and side sections as stills.
-- `skin_fit_view.py`: the skin before and after the push, painted by how far it moved, with front and back stills.
-- `body_tape.py`: a recipe's pattern measures and each girth's height, from the installed editor's tape.
-- `body_walk_dump.py`: every bone's transform from rest and the skin, every frame of a walk file.
-- `body_walk_bake.py`: a walked body, lower or whole, as shape keys per frame, the current skin 80 cm behind it, its bones and the feet (bones and skin, following the rig) animated, and frames for two videos framed on the region. A frames folder of `-` makes the file only.
-- `body_walk_pair.py`: two walked bodies in one file, without the current model's skin: skin and section of each, a metre apart.
 
 ## Key facts / gotchas
 
-- MakeHuman's body vertices come first and helpers after, so the first 13,380 indices mean the same on every MPFB character: `export_blend.py:8`.
-
-- A changed control property reaches its drivers only after `update_tag` and a frame change: `breath_check.py:12`.
-- The gait data's hip angle is measured against a pelvis tilted about 10° forward; `walk.py` takes `PelvisAngleZ` off it, since the rig's rest pelvis is level. Without it the walk jumped at every step: `walk.py`, search `PelvisAngleZ`.
-- The patella hangs from `hm_patella.<side>`, on the thigh, shaped like the shin and copying its local rotation at `PATELLA_SHARE` (0.5, declared), so it takes half the knee's bend (bug `human-model/19`, fixed): `assemble.py`, search `PATELLA_SHARE`.
-- Joint limits are stored as the `hm_limit_deg` bone property. Hip, knee and ankle also get a Limit Rotation at the mean plus `LIMIT_MARGIN_DEG` (10°); shoulder and elbow don't, since their bones lie skewed to the limits' axis (bug `human-model/3`): `assemble.py`, search `hm_limit_deg`.
-- Muscles have their own armature: on the main rig, a bone following a skin vertex would be a dependency cycle: `hmmuscles.py:1`.
-- Nothing depends on the muscle bodies: skin moves through shape keys and bones. Measured by `scratch/blender/retire_trial.py`.
-- MPFB's Rigify metarig deforms the skin; the generated control rig isn't used. Its `DEF-*` weights have to be merged into metarig bones, or vertices stay behind: `assemble.py:36`.
+- The face scripts were written for the animation body's woman, which the archived build made (files on G: under `review\2026-11-1*`); they have not been run on an MPFB body rigged by `../investigations/pose-capture/rig_body.py`.
 
 ## Touchpoints
 
-`hmcore/`, `tools/`, `build_model.py`.
+`../investigations/` (import `hmblender`), `initiatives/animation-face/`.

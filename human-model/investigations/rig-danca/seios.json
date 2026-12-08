@@ -1,0 +1,19 @@
+{
+  "_sobre": "breast_spring.py: cada seio é uma massa numa mola amortecida presa ao peito, empurrada pela aceleração do peito em todas as direções (Rafael, 2026-11-15: os seios precisam de movimento na horizontal, não só na vertical). Valores por olho: a ser ajustados olhando o resultado.",
+  "frequencia_hz": {
+    "vertical": 1.8,
+    "lateral": 2.0,
+    "frente_tras": 2.2
+  },
+  "_frequencia": "a frequência própria do seio em cada direção do peito; menor = mais mole, balança mais devagar e mais longe. Por olho.",
+  "amortecimento": 0.2,
+  "_amortecimento": "fração do amortecimento crítico (0 = balança para sempre, 1 = não balança). Por olho.",
+  "deslocamento_max_m": 0.05,
+  "_deslocamento_max_m": "o quanto a ponta do seio pode sair do lugar, em metros; além disso a mola trava (o tecido não estica mais).",
+  "subpassos": 10,
+  "ganho_ondas_seio": 1.0,
+  "_ganho_ondas_seio": "o ganho das ondas de pele no seio (tools/skin_waves.py breast.gain) quando a mola está ligada, para não somar dois balanços verticais.",
+  "suavizar_quadros": 3.0,
+  "_suavizar_quadros": "o caminho do peito é suavizado por uma gaussiana deste tamanho (quadros) antes de virar aceleração: sem isso o ruído da captura sacudia os seios até o limite o tempo todo.",
+  "_historico": "1a rodada: lateral 1.8 Hz, amortecimento 0.18, sem suavizar: p95 36-41 mm de lado, no limite. Suavizado 3 quadros: lateral ainda 31-36 mm (o balanço e as viradas do tronco), vertical 8-9. 3a (v2 com 2.4 Hz lateral, 0.25, ondas 0.3): Rafael achou 'muito rígido novamente' (2026-11-15). Agora: mola mais mole (1.8/2.0/2.2 Hz, 0.2, teto 5 cm) e as ondas de pele de volta ao ganho 1 no seio (o balanço vertical que ele viu nas ondas); a mola dá o lateral e o frente-trás."
+}
