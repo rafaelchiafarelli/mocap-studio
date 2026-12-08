@@ -1,61 +1,58 @@
 """Step 2 of the pose-capture investigation: gives Rafael's MPFB body (object `Human`, no rig) MPFB's Rigify metarig, in place.
 
-    python3 human-model/blender_run.py --blend BODY.blend human-model/investigations/pose-capture/rig_body.py OUT.blend CHECK_DIR
+    python3 human-model/blender_run.py --blend BODY.blend human-model/investigations/pose-capture/rig_body.py OUT.blend CHECK_DIR [--dq]
 
 The body is not rebuilt from a recipe: MPFB fits the rig to the mesh as it is, shape keys included, so the body stays exactly his.
 The rig is named HM_rig and the body HM_body, as `blender/clean_body.py` does, so `blender/body_drive.py` can key it.
-The orphan DEF-* weights are merged into real bones as in `clean_body.py`, or the limbs tear.
-CHECK_DIR gets stills of the body at rest and in a test pose (arms up, one knee bent, trunk turned), to check the skinning.
+MPFB's twist groups (DEF-upper_arm/forearm/thigh/shin.<side>.001) get their twist bones (ossos_torcao.py); the eyeballs'
+orphan groups are merged into the head.
+--dq: Preserve Volume (dual quaternion) on MPFB's main Armature modifier; off by default (today's skinning).
+CHECK_DIR gets rig_report.json (bones, twist bones and the vertices each moves, the wrist and knee sections of
+ossos_torcao.cross_sections), stills at rest and in a test pose (arms up, one knee bent, trunk turned), and close-ups of
+the left wrist and knee in each section test, today's merge against twist bones, with and without Preserve Volume.
 """
 import json, math, os, sys
 import addon_utils, bpy
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(sys.argv[sys.argv.index("--python") + 1])), "..", "..", "blender"))
+HERE = os.path.dirname(os.path.abspath(sys.argv[sys.argv.index("--python") + 1]))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "blender"))
+sys.path.insert(0, HERE)
 import hmblender as hb
+import ossos_torcao as ot
 from mathutils import Vector
 
 a = hb.args()
 out, check = a[0], a[1]
+DQ = "--dq" in a[2:]
 addon_utils.enable("rigify", default_set=True)
 from bl_ext.user_default.mpfb.services.humanservice import HumanService
 
 body = bpy.data.objects["Human"]
 rig = HumanService.add_builtin_rig(body, "rigify.human")
 rig.name, body.name = "HM_rig", "HM_body"
-HEAD_BONE = "spine.006"
+BODY_VERTICES = 13380  # MPFB's body; the helper geometry follows
 
-
-def merge_orphan_weights():
-    """Same as clean_body.py's: MPFB's weights name Rigify's generated twist bones, which the metarig lacks."""
-    bones = {b.name for b in rig.data.bones}
-    merged = {}
-    for name in [g.name for g in body.vertex_groups if g.name.startswith("DEF-") and g.name not in bones]:
-        target = HEAD_BONE if "eye_master" in name else name[len("DEF-"):].replace(".001", "")
-        if target not in bones:
-            continue
-        source, sink = body.vertex_groups[name], body.vertex_groups.get(target) or body.vertex_groups.new(name=target)
-        count = 0
-        for v in body.data.vertices:
-            for g in v.groups:
-                if g.group == source.index and g.weight > 0:
-                    sink.add([v.index], g.weight, "ADD")
-                    count += 1
-        body.vertex_groups.remove(source)
-        merged[name] = (target, count)
-    return merged
-
-
-merged = merge_orphan_weights()
-unweighted = sum(1 for v in body.data.vertices[:13380] if not any(g.weight > 0 and body.vertex_groups[g.group].name in rig.data.bones for g in v.groups))
+twist = ot.add_twist_bones(rig)
+merged = ot.merge_eye_weights(body, rig)
+ot.set_dq(body, rig, DQ)
+orphans = sorted(g.name for g in body.vertex_groups if g.name.startswith("DEF-") and g.name not in rig.data.bones)
+unweighted = sum(1 for v in body.data.vertices[:BODY_VERTICES] if not any(g.weight > 0 and body.vertex_groups[g.group].name in rig.data.bones for g in v.groups))
 for poly in body.data.polygons:
     poly.use_smooth = True
 if not body.data.materials:
     body.data.materials.append(hb.material("HM_skin", (0.72, 0.56, 0.48), roughness=0.5))
 bpy.context.view_layer.update()
 bpy.ops.wm.save_as_mainfile(filepath=out)
-report = {"bones": len(rig.data.bones), "merged_orphan_weights": merged, "body_vertices_without_bone_weight": unweighted,
+report = {"bones": len(rig.data.bones), "merged_orphan_weights": merged, "orphan_groups_left": orphans,
+          "body_vertices_without_bone_weight": unweighted,
+          "twist_bones": {n: {"vertices": c, "follows": rig.pose.bones[n].constraints[ot.TWIST_CONSTRAINT].subtarget,
+                              "share": ot.SHARES[n[4:].split(".")[0]][1]} for n, c in ot.twist_vertex_counts(body, twist).items()},
+          "dq": {"on": DQ, "default": False, "what": "Preserve Volume on MPFB's main Armature modifier (--dq); "
+                 "MPFB's 'Armature PV' keeps it on the fingers either way"},
+          "sections": ot.cross_sections(body, rig),
           "bone_names": [b.name for b in rig.data.bones]}
 json.dump(report, open(os.path.join(check, "rig_report.json"), "w"), indent=1)
-print({k: v for k, v in report.items() if k != "bone_names"})
+print(json.dumps({k: v for k, v in report.items() if k not in ("bone_names", "sections")}, indent=1))
+print(json.dumps(report["sections"]["poses"], indent=1))
 
 # stills for checking the skinning; not saved in OUT.blend
 hb.setup_render(res=(900, 1300), samples=16)
@@ -77,3 +74,19 @@ P["spine.004"].rotation_euler = (math.radians(20), 0, 0)
 bpy.context.view_layer.update()
 hb.render(os.path.join(check, "pose_front.png"), cam)
 hb.render(os.path.join(check, "pose_side.png"), cam2)
+
+# close-ups of the left wrist and knee in each section test, every variant
+hb.setup_render(res=(700, 700), samples=16)
+for pname, seg, distal, deg in ot.TEST_POSES:
+    for dq in (False, True):
+        ot.set_dq(body, rig, dq)
+        for tw in (False, True):
+            ot.set_twist(rig, tw)
+            ot.pose_test(rig, seg, distal, deg)
+            c, n = ot.joint_frame(rig, distal, "L")
+            side = Vector(n).cross(Vector((0, 0, 1))).normalized() if abs(n[2]) < 0.9 else Vector((1, 0, 0))
+            view = Vector((0, -1, 0)) if abs(Vector(n).dot(Vector((0, -1, 0)))) < 0.7 else side
+            closeup = hb.camera_look("check_closeup", tuple(Vector(c) + view * 0.55), tuple(c), lens=50)
+            hb.render(os.path.join(check, f"{pname}_{ot.variant_name(tw, dq)}.png"), closeup)
+ot.set_twist(rig, True)
+ot.set_dq(body, rig, DQ)

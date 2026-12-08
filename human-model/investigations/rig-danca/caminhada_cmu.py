@@ -4,9 +4,10 @@ commercial projects worldwide", acknowledgement: "The data used in this project 
 For a cloth solver's pre-roll: the garment is put on in the A pose, which holds still, then the walk.
 
     python3 human-model/blender_run.py human-model/investigations/rig-danca/caminhada_cmu.py BVH OUT.blend
-        [--parado 1.0] [--rampa 1.5] [--fps 24]
+        [--parado 1.0] [--rampa 1.5] [--fps 24] [--corpo BODY.blend] [--dq]
 
 --parado: seconds held in the A pose (the rest pose, frame 1 on).
+--dq: Preserve Volume on the body's main Armature modifier (off by default), as rig_body.py --dq.
 --rampa: seconds of the start. The pose blends from the A pose into the walk while the walk's clock speeds up from
     stopped to real time, so the root starts at rest. This start is made here, not captured: CMU's walks start
     already walking.
@@ -126,27 +127,15 @@ rig = HumanService.add_builtin_rig(body, "rigify.human")
 body.name, rig.name = "corpo", "rig"
 scn = bpy.context.scene
 
-# MPFB leaves vertex groups for bones rigify.human does not have (the eyeballs' DEF-eye_master.*, the forearm twist
-# DEF-forearm.*.001). Those vertices stay where they are when the body walks off: long bars back to the start.
-# Their weights go to the bone that carries them.
-merged = {}
-bone_names = {b.name for b in rig.data.bones}
-for vg in list(body.vertex_groups):
-    n = vg.name
-    if not n.startswith("DEF-") or n in bone_names:
-        continue
-    base = n[4:]
-    to = "spine.006" if base.startswith("eye") else base.rsplit(".", 1)[0] if base.rsplit(".", 1)[-1].isdigit() else base
-    if to not in bone_names:
-        continue
-    tg = body.vertex_groups.get(to) or body.vertex_groups.new(name=to)
-    cnt = 0
-    for v in body.data.vertices:
-        for ge in v.groups:
-            if ge.group == vg.index and ge.weight > 0:
-                tg.add([v.index], ge.weight, "ADD"); cnt += 1
-    body.vertex_groups.remove(vg)
-    merged[n] = [to, cnt]
+# MPFB leaves vertex groups for bones rigify.human does not have: the eyeballs' DEF-eye_master.* (their vertices stayed
+# where they were when the body walked off: long bars back to the start) go to the head; the limbs' twist groups
+# DEF-<segment>.<side>.001 get their twist bones (../pose-capture/ossos_torcao.py, corpo-molas task 1).
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(sys.argv[sys.argv.index("--python") + 1])), "..", "pose-capture"))
+import ossos_torcao as ot
+twist_bones = ot.add_twist_bones(rig)
+merged = ot.merge_eye_weights(body, rig)
+DQ = "--dq" in argv
+ot.set_dq(body, rig, DQ)
 
 # target bone <- source joint (rotation) and the source segment giving its zero-pose direction (None: keep the rest)
 MAP = {"spine": ("Hips", None), "spine.001": ("LowerBack", None), "spine.002": ("Spine", None),
@@ -308,7 +297,7 @@ info_lift_mm = round(lift_total * 1000, 1)
 # check: planted foot slide and floor, on the evaluated rig
 info = {"helpers_without_parent": {b.name: [c.type + ":" + getattr(c, "subtarget", "") for c in rig.pose.bones[b.name].constraints]
                                    for b in bones if b.parent is None and b.name != "spine"}}
-info.update({"merged_vertex_groups": merged, "bvh": os.path.basename(BVH), "fps": FPS, "frames": frames[-1][0], "hold_frames": hold_n, "ramp_frames": ramp_n,
+info.update({"merged_vertex_groups": merged, "twist_bones": ot.twist_vertex_counts(body, twist_bones), "dq": DQ, "bvh": os.path.basename(BVH), "fps": FPS, "frames": frames[-1][0], "hold_frames": hold_n, "ramp_frames": ramp_n,
         "source_s": round(src_dur, 2), "scale_m_per_unit": round(scale, 4), "walk_start_frame": hold_n + 1,
         "full_walk_from_frame": hold_n + ramp_n + 1})
 slides, below, prev = [], [], None

@@ -5,10 +5,14 @@
 Run it again after editing the controls' keys. Each HM_rig bone copies its `ORG-` twin in HM_controles (both rigs share
 the rest pose: Rigify's ORG bones are the metarig's), every frame is read back in the bone's own space, the constraints are
 removed and the result keyed: rotation for every bone, location for the bones that move. Old keys on HM_rig are replaced.
+The twist bones (../pose-capture/ossos_torcao.py) are not baked: they keep their constraint, which reads only HM_rig's
+own keyed bones, so the output stays a plain keyed rig with no link to HM_controles.
 drive_controls.py calls bake() itself.
 """
 import sys
 import bpy
+
+TWIST_CONSTRAINT = "torcao"  # = ossos_torcao.TWIST_CONSTRAINT
 
 
 def bake(ctl, rig, first, last):
@@ -17,7 +21,7 @@ def bake(ctl, rig, first, last):
     for pb in rig.pose.bones:
         pb.rotation_mode = "QUATERNION"
         pb.rotation_quaternion, pb.location, pb.scale = (1, 0, 0, 0), (0, 0, 0), (1, 1, 1)
-    names = [pb.name for pb in rig.pose.bones if "ORG-" + pb.name in ctl.pose.bones]
+    names = [pb.name for pb in rig.pose.bones if "ORG-" + pb.name in ctl.pose.bones and TWIST_CONSTRAINT not in pb.constraints]
     for n in names:
         c = rig.pose.bones[n].constraints.new("COPY_TRANSFORMS")
         c.name, c.target, c.subtarget = "bake_controles", ctl, "ORG-" + n
