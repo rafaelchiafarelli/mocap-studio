@@ -10,6 +10,6 @@
 
 **Tasks, in order:**
 1. [1-linhas-do-shorts](tasks/1-linhas-do-shorts-done.md): the lines the shorts are sewn on, traced on both bodies.
-2. [2-shorts-no-corpo](tasks/2-shorts-no-corpo.md) (outlined): the sheet v3 pieces laid on those lines.
+2. [2-shorts-no-corpo](tasks/2-shorts-no-corpo.md): the sheet v3 pieces sewn and laid on those lines (crotch loose where the inside leg is short, 8 mm off the skin).
 
 **Gate:** Rafael's verdict on the dressed `.blend` (both bodies).
