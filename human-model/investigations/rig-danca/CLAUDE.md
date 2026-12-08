@@ -2,7 +2,7 @@
 
 **Role:** investigation code kept after the 2026-12-07 pruning, in two parts:
 - **The rig and motion path,** which the corpo-molas initiative builds on (`initiatives/corpo-molas/`).
-- **The garment work:** the dress as cloth, opensew, the ARADEFE patterns, ZOZO, GarmentCode, the measures and the parametric pattern sheets. The pruning commit `6f1347b` had parked it, and Rafael brought it back the same day in `cbaaad7` ("essa remoção está errada, estou retornando esse trabalho"). `fixes/0000fe` then restored `../pose-capture/mhclo_fit.py` and `stage_video.py`, which `dress_dance.py` and `monta.sh` need.
+- **The garment work:** the dress as cloth, opensew, the ARADEFE patterns, ZOZO, GarmentCode, the measures and the parametric pattern sheets. The pruning commit `6f1347b` had parked it, and Rafael brought it back the same day in `cbaaad7` ("essa remoção está errada, estou retornando esse trabalho"). That commit also brought back `../pose-capture/mhclo_fit.py` and `stage_video.py`, which `dress_dance.py` and `monta.sh` need.
 
 Still archived at tag `arquivo/modelo-humano-2026-12-07`: the pendulum hands and the skin waves. The opensew-2 work (2026-11-24 to 28) hands off in [HANDOFF-opensew-2026-11-28.md](HANDOFF-opensew-2026-11-28.md), the staged sewing in ZOZO in [HANDOFF-costura-2026-11-29.md](HANDOFF-costura-2026-11-29.md), sewing without opensew's springs in [HANDOFF-opensew-2026-11-29.md](HANDOFF-opensew-2026-11-29.md), dressing without the sewing order (the G pattern, DrapeXD, GarmentCode) in [HANDOFF-vestir-2026-11-29.md](HANDOFF-vestir-2026-11-29.md); the rig-and-dance path started from [HANDOFF.md](HANDOFF.md) (2026-11-15). Earlier results stay in `G:\mocap-studio-downloads\review\2026-11-15\rig_danca*\` and later dates.
 
