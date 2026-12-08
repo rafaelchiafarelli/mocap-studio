@@ -9,7 +9,7 @@
 - A garment bigger than the body stays big (initiative rule).
 
 **Tasks, in order:**
-1. [1-linhas-do-shorts](tasks/1-linhas-do-shorts.md): the lines the shorts are sewn on, traced on both bodies.
+1. [1-linhas-do-shorts](tasks/1-linhas-do-shorts-done.md): the lines the shorts are sewn on, traced on both bodies.
 2. [2-shorts-no-corpo](tasks/2-shorts-no-corpo.md) (outlined): the sheet v3 pieces laid on those lines.
 
 **Gate:** Rafael's verdict on the dressed `.blend` (both bodies).

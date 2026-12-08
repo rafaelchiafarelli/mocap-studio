@@ -1,5 +1,7 @@
 # 1 — the shorts' lines, traced on the body
 
+**Status: done (2026-12-08).** Review: `review\2026-12-08\roupas-parametricas\linhas_do_shorts\` (`abrir_linhas_do_shorts.bat`).
+
 **Why:** the assembly sheet's rule (`montagem_shorts_ARD031.md`, parts 1 and 3): the garment never looks for its place; each sewn edge is put on the body line the sheet names. These are those lines, for ARD-031, checked by eye before anything is placed on them.
 
 **Contract:**
@@ -22,3 +24,20 @@
 **Dependencies:** `hm_editor/tape.py`, `fita_extra.py`, `ficha_shorts.py`'s depths; sheet v3's `molde_shorts.json` per body (`review\2026-12-07\ficha_shorts\ficha_tecnica_v3\<cibele|carla>\`); the portable Blender on G:.
 
 **Pre-work:** none.
+
+**As built (2026-12-08), where it differs from the contract above:**
+- The crotch point is the lowest point of `fita_extra.gancho`'s path (the tape bridging the cleft, as the sheet measured), not the tape's `crotch` level; the two agree on Cibele (74.6 cm) and differ by 0.2 cm on Carla.
+- Sections every 5 mm, not 1 cm. The side line is smoothed over 2 cm each side before it is cut at the side's length (the trunk-to-leg step, 1-2 cm on Carla). Trunk or legs is decided by the section itself (a loop crossing the midline), not by the tape's crotch level.
+- The band seam ring is 4 cm under the band top (band height 5 minus the 1 cm margin), as `molde_ajuste.py:316`.
+
+**Results:**
+
+| | Cibele (P) | Carla (GG) |
+|---|---|---|
+| band top / band seam, from the floor | 98.8 / 94.8 cm, rings 69.2 / 75.4 | 114.7 / 110.7 cm, rings 79.1 / 97.9 |
+| centre front / centre back (band seam to crotch) | 22.8 / 32.5 | 22.4 / 35.6 |
+| side (= finished side of the pattern) | 29.1 | 33.7 |
+| crotch point over the hem ring | 7.9 (pattern inseam 7.2) | 13.7 (pattern inseam 8.7) |
+| hem ring | 49.8 | 61.0 |
+
+**Found:** for a level hem, Carla's GG is 5 cm short on the inside leg. Task 2 must decide whether the hem rises toward the inside or the crotch hangs lower.
