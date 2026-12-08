@@ -8,12 +8,13 @@
 - floor and foot contacts: `hm.sh --ref python .../foot_contacts.py IN.npz OUT.npz --pe-no-chao SNAPSHOT.png|SECONDS:direito|esquerdo [--videos A.mp4 B.mp4] [--contact-mm 40] [--speed 0.3]`;
 - motion gain, after the contacts: `hm.sh --ref python .../amplify_capture.py IN.npz OUT.npz [--gain G] [--hips G] [--trunk G] [--head G] [--arms G] [--legs G] [--noise G] [--base-hz F] [--noise-hz F]`;
 - the body rigged: `blender_run.py --blend BODY.blend .../rig_body.py OUT.blend CHECK_DIR`;
-- checks, one by one (bug `bugs/human-model/27`): `hm.sh --ref python human-model/investigations/pose-capture/test_two_cameras.py`, `test_amplify_capture.py`, `test_foot_contacts.py`.
+- checks: `hm.sh pytest` from the repository root (8 tests; `test_two_cameras.py` skipped there by `conftest.py`), and `hm.sh --ref python human-model/investigations/pose-capture/test_two_cameras.py`.
 
 **Inputs → Outputs:** two phone videos of the same take (synced by a clap) → `.npz` of 3D landmarks in metres, levelled, with foot contacts (`contatos.npz`), which `../rig-danca/drive_controls.py` reads; an MPFB body (object `Human`, no rig) → the same body with MPFB's `rigify.human` metarig (`HM_rig`, `HM_body`).
 
 ## Files
 
+- `conftest.py`: leaves `test_two_cameras.py` out of pytest's collection when OpenCV is missing (the plain image), so `hm.sh pytest` runs the other checks; that one runs in the reference image as a script (bug 27).
 - `capture_pose.py`: step 1, MediaPipe Pose ('full' model) on every frame; landmarks and an overlay with front and side 3D views.
 - `rig_body.py`: step 2, MPFB's Rigify metarig added to Rafael's `Human` in place (no rebuild from a recipe, so his 36 shape keys stay), orphan `DEF-*` weights merged as in `blender/clean_body.py`, stills at rest and in a test pose.
 - `two_cameras.py`: joins two videos into one 3D capture with no board (Rafael's choice, 2026-11-14, after MediaPipe's single view failed: the model flew, leaned forward, and heels threw the feet off): clap sync by sound, cameras from the body's landmarks plus rigid limb bones, left/right swaps per group resolved by reprojection and continuity, then the body from the shoulders down fitted per frame as a skeleton with rigid bones, each landmark weighted by its visibility per view (`fit_skeleton`); upright on the floor, scaled by height (ears or `--scale-shoulders`); `--from`/`--to` keep a stretch. Writes `two_cameras.npz` (its `world` reads like a single camera's in `drive_capture.py`), `two_cameras.json` and an overlay.

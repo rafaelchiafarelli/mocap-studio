@@ -21,7 +21,7 @@
 
 - Blender is the Windows build; paths passed to it must be under `/mnt/g` or `\\wsl.localhost`: `blender_run.py:8`.
 - MPFB and the portable Blender with it live on G: (`apps\blender\5.2.2\`); Windows' own Blender lacks MPFB.
-- The checks run one by one in the reference image (`hm.sh --ref python .../test_*.py`): `pytest.ini` points at `investigations/`, but no image has both pytest and OpenCV (bug 27).
+- The suite: `hm.sh pytest` (`pytest.ini` points at `investigations/`), plus `hm.sh --ref python human-model/investigations/pose-capture/test_two_cameras.py`, since no image has both pytest and OpenCV (bug 27; `investigations/pose-capture/conftest.py`).
 - Film-neutral: a character's parameters live in the film root.
 
 ## Touchpoints
