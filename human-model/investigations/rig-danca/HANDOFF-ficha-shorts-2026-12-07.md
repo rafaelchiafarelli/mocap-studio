@@ -81,7 +81,7 @@ The `corpo-molas` initiative (`initiatives/corpo-molas/`) is the armature side. 
 
 - **Commit `6f1347b`** pruned the human model: the layered anatomical body, `hmcore`, the tetrahedral tissue, skin waves, pendulum hands, the editor add-on and the clothes. Tag `arquivo/modelo-humano-2026-12-07`.
 - **Commit `cbaaad7`** brought **only the garment work** back. Rafael: "essa remoção está errada, estou retornando esse trabalho". The rest of the prune stands.
-- **`rig-danca/CLAUDE.md` is now inconsistent.** Its Role line (line 3) still says the garment work was archived, and its file list mixes both states. Fix it as part of the integration, against the actual files. **Done** in `fixes/0000fe/roupas-restauracao-docs`, which also restored `pose-capture/mhclo_fit.py` and `stage_video.py`.
+- **`rig-danca/CLAUDE.md` is now inconsistent.** Its Role line (line 3) still says the garment work was archived, and its file list mixes both states. Fix it as part of the integration, against the actual files. **Done** in `fixes/0000fe/roupas-restauracao-docs`.
 
 ## Integration with `dev` (Rafael, 2026-12-07: "uma integração grande com dev")
 
