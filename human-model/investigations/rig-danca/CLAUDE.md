@@ -124,6 +124,7 @@ Still archived at tag `arquivo/modelo-humano-2026-12-07`: the pendulum hands and
 - **Hands in the body (v2, before and after `hand_contact.py`):**
   - **Before:** the hands sank up to 59 mm (left) and 80 mm (right), in about 30 frames each.
   - **After 3 rounds:** at most 0.3 mm past the 5 mm yield, in 6 and 2 frames.
+  - **The arm's skin is found by group name** (`hand_contact._bone_of`): `forearm.L` and MPFB's twist group `DEF-forearm.L.001` both name the forearm. Until fix 000101 (2026-12-08) the twist groups, kept since corpo-molas task 1, were read as body. The forearm's distal half then counted as body, and the hands sat 80 mm "inside" it in about 340 of 341 frames, every round (`review\2026-12-07\corpo_molas\danca_*`). Rafael saw Carla going through her body.
 - **Breast springs, the capture's noise:** with the chest's path unsmoothed, the springs sat at the 45 mm cap (sideways p95 36–41 mm). Smoothed over 3 frames, sideways was still 31–36 mm from the dance's real sway. At 2.4 Hz with damping 0.25, it is 19–20 mm sideways (p95), 10–13 front-back and 7 vertical; max 33 mm. History in `seios.json`.
 
 - **v3's dress** (`06_vestido_danca.json`): the loose cloth went inside the skin in 3 of 41 frames, up to 6 mm. The pinned cloth did so in 38, up to 73 vertices, at most 15 mm. The deepest were on the breasts at frame 251, and the sleeves at frame 141 (9 mm).
