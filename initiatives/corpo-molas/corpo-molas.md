@@ -29,4 +29,4 @@
 
 ## Branches
 
-`corpo-molas` was branched from `rig-danca` (not `features`), as `rig-danca` came from `pose-capture`: the human-model code lives only on that line, not on `dev`. Flagged to Rafael on 2026-12-07.
+`corpo-molas` was branched from `rig-danca` (not `features`), as `rig-danca` came from `pose-capture`. That line reached `dev` on 2026-12-07 (`corpo-molas` → `features` → `dev`, `9ac4b67`), so from now on the human-model work starts from `dev`: the next epic's chain is `dev → features → corpo-molas → epics → <epic> → tasks → <task>`.
