@@ -1,6 +1,6 @@
 # pose-capture — the capture front end: two phone videos to a levelled 3D capture with foot contacts, and the MPFB body rigged
 
-**Role:** investigation code kept after the 2026-12-07 pruning (everything else of this folder, the tetrahedral tissue and the clothes, is at tag `arquivo/modelo-humano-2026-12-07`). Its outputs feed [../rig-danca/](../rig-danca/CLAUDE.md). Each run writes numbered files to `G:\mocap-studio-downloads\review\<date>\`; nothing there is overwritten or deleted.
+**Role:** investigation code kept after the 2026-12-07 pruning (everything else of this folder, the tetrahedral tissue and the clothes simulated inside it, is at tag `arquivo/modelo-humano-2026-12-07`). Its outputs feed [../rig-danca/](../rig-danca/CLAUDE.md). Each run writes numbered files to `G:\mocap-studio-downloads\review\<date>\`; nothing there is overwritten or deleted.
 
 **Entry points:**
 - two cameras: `two_cameras.sh A.mp4 B.mp4 OUT_DIR [--height 1.70] [--focal-mm 26] [--offset S] [--fixed-focal]`;
@@ -25,6 +25,7 @@
 - `test_amplify_capture.py`: synthetic check: gain 1 is the identity, a pelvis sway scales with its gain, bones keep lengths, a slow turn isn't amplified, `--noise 0` removes the fast band, limits refused, planted ankles stay put at hips gain 3 with the legs' bones kept.
 - `foot_contacts.py`: on a two-camera `.npz` (needs `points_m` and the `two_cameras.json` beside it): finds Rafael's mark (a VLC snapshot matched against every frame of both videos, the frame as stored, no rotation; or seconds in A), fits one plane through every still ankle, heel and toe point (one height per point, points far above it dropped as feet paused in the air) and takes that ramp out of every point's height (`level_shear`: x, y and vertical lines kept); the marked foot's points, averaged over +-0.1 s, give each point's standing height, the same for both feet, its lowest at z = 0; a point is on the floor within `--contact-mm` of its standing height and under `--speed`, runs under 3 frames dropped. Writes the same keys (points_m levelled, world recomputed) plus `contact` (T, 2, 3) [left, right] x [ankle, heel, toe], `floor_heights_m`, `floor_ramp`, `floor_shift_m`; OUT.json (ramp, mark, contacts per point, how deep each point goes under its height) and OUT.png (heights before and after, contacts). Warns over 30 mm of plane residual (a camera moved, or the reconstruction bends the floor).
 - `test_foot_contacts.py`: synthetic check: a known floor ramp found and removed, vertical lines kept by the shear, a foot paused in the air neither bends the floor nor counts as contact, contacts follow the planted foot.
+- `mhclo_fit.py`: MPFB clothes (.mhclo, .obj) fitted to an MPFB body in plain numpy, at rest or posed (each offset turned with its triangle); the suit's upper and lower parts (`parts`), and any asset's parts above and below the waist (`parts_by_height`).
 - `maos.json`: the hands' joint limits with their sources (the smaller range where sources disagree), and the relaxed hand. Kept as the source for the hand limits of the corpo-molas initiative; its frequencies and damping belonged to the pendulum hands, which are archived (Rafael, 2026-12-07: hands will be controlled, never floppy).
 
 ## Key facts / gotchas
@@ -47,4 +48,4 @@
 
 ## Touchpoints
 
-`../rig-danca/` (reads the capture and the rigged body), `../../docs/transformações/` (the maths of each step, in Portuguese), `../../blender/hmblender.py`.
+`../rig-danca/` (reads the capture and the rigged body; `dress_dance.py` uses `mhclo_fit.py`), `../../docs/transformações/` (the maths of each step, in Portuguese), `../../blender/hmblender.py`.

@@ -8,7 +8,7 @@
 
 ## Decisions (Rafael, 2026-12-07)
 
-- Prune the failed paths; clothes are parked (tag `arquivo/modelo-humano-2026-12-07`).
+- Prune the failed paths (tag `arquivo/modelo-humano-2026-12-07`). The garment work stays in the tree: Rafael first parked it, then brought it back the same day.
 - Springs replace everything: skin waves, pendulum arms, pendulum hands.
 - **Hands will be controlled:** no floppy hands, no springs on fingers.
 - Build order, one epic each: **limits and twist** → **joint helpers** → **muscles** → **fat and springs**.

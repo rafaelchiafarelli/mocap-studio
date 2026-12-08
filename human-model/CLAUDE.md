@@ -1,8 +1,8 @@
 # human-model — the human model's tools
 
-**Role:** code and tools for the human model, in this repository for now (Rafael, 2026-11-03). Pruned on 2026-12-07 (Rafael: "remover o que deu errado e focar no que vai dar certo"): what is left is the capture front end, the MPFB body with its Rigify controls and limits, the breast springs and the tape measure. Everything removed (the layered anatomical body and its build, `hmcore`, the tetrahedral tissue, the skin waves, the pendulum hands, the editor add-on, the clothes) is at tag `arquivo/modelo-humano-2026-12-07`; its review files on G: are untouched. The next work is planned in `initiatives/corpo-molas/`. Start with [docs/README.md](docs/README.md).
+**Role:** code and tools for the human model, in this repository for now (Rafael, 2026-11-03). Pruned on 2026-12-07 (Rafael: "remover o que deu errado e focar no que vai dar certo"): what is left is the capture front end, the MPFB body with its Rigify controls and limits, the breast springs, the tape measure and the garment work (dress as cloth, opensew, ARADEFE patterns, ZOZO, GarmentCode; Rafael brought it back the same day). Everything removed (the layered anatomical body and its build, `hmcore`, the tetrahedral tissue, the skin waves, the pendulum hands, the editor add-on) is at tag `arquivo/modelo-humano-2026-12-07`; its review files on G: are untouched. The next work is planned in `initiatives/corpo-molas/`. Start with [docs/README.md](docs/README.md).
 
-**Entry points:** `investigations/rig-danca/monta.sh` (body, controls, captured motion, springs); `investigations/pose-capture/two_cameras.sh` (the capture); `blender_run.py` runs one Blender script; `hm.sh` runs a command in Docker.
+**Entry points:** `investigations/rig-danca/monta.sh` (body, controls, captured motion, springs, dress); `investigations/pose-capture/two_cameras.sh` (the capture); `blender_run.py` runs one Blender script; `hm.sh` runs a command in Docker.
 
 **Inputs → Outputs:** an MPFB body `.blend` and two phone videos of a take → numbered `.blend` files with their `.bat`, in `G:\mocap-studio-downloads\review\<date>\`.
 
@@ -13,8 +13,8 @@
 - `Dockerfile`, `requirements.in`, `requirements.txt`: the plain image (numpy, scipy, pytest; also nibabel and scikit-image, which only archived code used).
 - `Dockerfile.reference`, `requirements-reference.in`, `requirements-reference.txt`: the image of the capture and `tools/check_reference.py`. It cannot be rebuilt from scratch: bug `initiatives/bugs/epics/human-model/tasks/27-reference-image-cannot-rebuild.md`.
 - `ATTRIBUTION.md`: the credits a film has to carry. It still lists the sources of archived work, whose files on G: carry them.
-- `docs/`: `README.md` (where things stand, in Portuguese for Rafael) and `transformações/` (the maths of each capture step, Portuguese, Typst and PDF).
-- `investigations/`: `pose-capture/` (the capture front end and `rig_body.py`) and `rig-danca/` (Rigify controls with limits, motion, hands off the body, breast springs, measuring): see each folder's `CLAUDE.md`.
+- `docs/`: `README.md` (where things stand, in Portuguese for Rafael), `transformações/` (the maths of each capture step, Portuguese, Typst and PDF) and `opensew2/` (the opensew-2 garment flow, draw.io and Markdown, Portuguese).
+- `investigations/`: `pose-capture/` (the capture front end and `rig_body.py`) and `rig-danca/` (Rigify controls with limits, motion, hands off the body, breast springs, measuring, garments and patterns): see each folder's `CLAUDE.md`.
 - `blender/`, `tools/`, `references/`, `hm_editor/`: see each folder's `CLAUDE.md`.
 
 ## Key facts / gotchas

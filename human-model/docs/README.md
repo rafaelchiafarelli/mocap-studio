@@ -18,6 +18,7 @@ no corpo MPFB inteiro**. O plano está em
 | Caminhada CMU | `investigations/rig-danca/caminhada_cmu.py` | Uma caminhada capturada limpa, para julgar o rig sem o ruído do MediaPipe |
 | Fita métrica | `hm_editor/tape.py`, `investigations/rig-danca/medir_*.py` | Medidas de costura de um corpo MPFB |
 | Rosto | `blender/face_*.py`, `blender/lip_contact*.py` | Faders da boca e contato dos lábios (iniciativa `animation-face`, fora da poda) |
+| Roupas | `investigations/rig-danca/` (`dress_dance.py`, `opensew_*`, `molde_*`, `costura_*`, `vestir_*`, `garmentcode_*`), [opensew2/](opensew2/) | Vestido em cloth, opensew, moldes ARADEFE sob medida, ZOZO, GarmentCode, ficha do shorts (voltou no mesmo dia: não fica estacionado) |
 | A matemática da captura | [transformações/](transformações/LEIA.txt) | Cada etapa da captura, em português |
 
 Para rodar tudo, da raiz do repositório:
@@ -31,8 +32,7 @@ arquivo de revisão em `G:\mocap-studio-downloads\review\` foi tocado:
 - o corpo anatômico em camadas (ossos de tomografia, músculos sólidos, gordura em %, seio-balão), o `hmcore` e o construtor por receita;
 - o tecido tetraédrico e a roupa dentro do solver (tet_v1 a tet_v11i);
 - as ondas de pele, as mãos e os braços pêndulo (as molas substituem tudo; as mãos serão controladas, nunca moles);
-- o editor "Human" (a cópia instalada no Blender portátil continua funcionando);
-- **roupas, estacionadas:** opensew, moldes ARADEFE, ZOZO, GarmentCode, alfinetes, ficha do shorts.
+- o editor "Human" (a cópia instalada no Blender portátil continua funcionando).
 
 As branches locais apagadas na poda estão todas dentro de `body-type-selection-backup`
 (no GitHub), de `rig-danca` ou da tag.
