@@ -9,7 +9,7 @@
 - motion gain, after the contacts: `hm.sh --ref python .../amplify_capture.py IN.npz OUT.npz [--gain G] [--hips G] [--trunk G] [--head G] [--arms G] [--legs G] [--noise G] [--base-hz F] [--noise-hz F]`;
 - the body rigged: `blender_run.py --blend BODY.blend .../rig_body.py OUT.blend CHECK_DIR [--dq]`;
 - the twist bones side by side: `blender_run.py --blend 00_corpo_com_rig.blend .../comparar_torcao.py OUT.blend`;
-- checks: `hm.sh pytest` from the repository root (8 tests; `test_two_cameras.py` skipped there by `conftest.py`), and `hm.sh --ref python human-model/investigations/pose-capture/test_two_cameras.py`.
+- checks: `hm.sh pytest` from the repository root (this folder's 8 tests, with rig-danca's; `test_two_cameras.py` skipped there by `conftest.py`), and `hm.sh --ref python human-model/investigations/pose-capture/test_two_cameras.py`.
 
 **Inputs → Outputs:** two phone videos of the same take (synced by a clap) → `.npz` of 3D landmarks in metres, levelled, with foot contacts (`contatos.npz`), which `../rig-danca/drive_controls.py` reads; an MPFB body (object `Human`, no rig) → the same body with MPFB's `rigify.human` metarig (`HM_rig`, `HM_body`), plus eight twist bones, and `rig_report.json`.
 

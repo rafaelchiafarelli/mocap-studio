@@ -20,6 +20,10 @@
  "shorts_ARD031": {
   "medida_que_escolhe_o_tamanho": "hip",
   "quadril": "a faixa lateral recebe a diferenca: cada borda longa da faixa anda 1/4 da diferenca de quadril (a faixa alarga metade dela), frente e traseiro nao mudam",
+  "linha_do_quadril": {
+   "_regra": "a linha do quadril fica no meio entre a secao do abdomen pelo umbigo e a secao mais saliente dos gluteos (Rafael 2026-12-07); configuravel por peca: {\"abaixo_da_cintura_cm\": X} no lugar de \"regra\"",
+   "regra": "meio_umbigo_gluteos"
+  },
   "gancho": {
    "_regra": "a altura do gancho (gancho sentado) muda o valor inteiro numa linha no meio entre a cintura e o gancho, em todas as pecas, cintura parada. A altura do gancho do shorts e a da peca mais o cos (5 cm), menos as margens; o corpo base tem essa altura menos folga_gancho_cm.",
    "folga_gancho_cm": 1.0
