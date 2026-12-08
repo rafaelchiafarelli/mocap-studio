@@ -18,7 +18,7 @@
 
 1. [ficha-tecnica](epics/ficha-tecnica/ficha-tecnica.md): the technical sheet of a made-to-measure garment, starting with the hip line measured on the body and ARD-031 shorts v3.
 2. `linhas-no-corpo` (outlined): the modelista's lines (waistband line, side line, crotch, hems) traced on the body as declared curves.
-3. `vestir-no-repouso` (outlined): the altered pieces placed on those lines at rest, no simulation.
+3. `vestir-no-repouso` (outlined): the altered pieces placed on those lines at rest, no simulation. Where two edges sewn together differ in length in the source (ARD-031: strip 0.6 cm longer than the back's side), the extra is factory ease for a light gather and is spread evenly along the seam between the notches (Rafael, 2026-12-08).
 4. `roupa-na-armadura` (outlined): the garment bound to the one armature of `corpo-molas` (weights from the skin, spring chains on loose cloth). Waits for `corpo-molas`' first epics.
 
 ## Gates
@@ -31,3 +31,4 @@
 - **Where the package lives:** in `human-model/investigations/rig-danca/` for now; moving it to its own folder is a task of its own when Rafael asks.
 - **Working copy:** this chain runs in its own clone, `~/workspace/mocap-studio-roupas`, because `~/workspace/mocap-studio` carries the `corpo-molas` chain. Its container branches (`features`, `epics`, `tasks`) stay local to that clone; only `roupas-parametricas`, the task branches and `dev` are pushed.
 - **Every result for both bodies,** Cibele and Carla, with a `.blend` to check by eye.
+- **All bodies in one `.blend`** (Rafael, 2026-12-08): from now on every review `.blend` holds all the test bodies together, side by side, not one file per body.

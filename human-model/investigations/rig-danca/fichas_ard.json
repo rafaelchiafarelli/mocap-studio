@@ -19,7 +19,12 @@
  },
  "shorts_ARD031": {
   "medida_que_escolhe_o_tamanho": "hip",
-  "quadril": "a faixa lateral recebe a diferenca: cada borda longa da faixa anda 1/4 da diferenca de quadril (a faixa alarga metade dela), frente e traseiro nao mudam",
+  "justa": false,
+  "quadril": "a diferenca de quadril (volta dos gluteos, a que escolhe o tamanho) e repartida entre todas as pecas, um pouco de cada (Rafael 2026-12-07): cada lado recebe metade, dividida entre dianteiro, lateral e traseiro pela largura de cada peca na linha do quadril; cada peca alarga nas suas costuras laterais, bordas movidas inteiras para as costuras manterem o comprimento",
+  "linha_do_quadril": {
+   "_regra": "a linha do quadril fica no meio entre a secao do abdomen pelo umbigo e a secao mais saliente dos gluteos (Rafael 2026-12-07); configuravel por peca: {\"abaixo_da_cintura_cm\": X} no lugar de \"regra\"",
+   "regra": "meio_umbigo_gluteos"
+  },
   "gancho": {
    "_regra": "a altura do gancho (gancho sentado) muda o valor inteiro numa linha no meio entre a cintura e o gancho, em todas as pecas, cintura parada. A altura do gancho do shorts e a da peca mais o cos (5 cm), menos as margens; o corpo base tem essa altura menos folga_gancho_cm.",
    "folga_gancho_cm": 1.0
@@ -33,7 +38,7 @@
    "_regra": "se a boca da perna ficar menor que a coxa + folga_minima_cm, a entreperna da frente e das costas alarga metade da falta cada",
    "folga_minima_cm": 8.0
   },
-  "cos": "comprimento = 0.92 x cintura do personagem (o elastico de 4 cm); a borda de baixo dividida na proporcao das cinturas das pecas",
+  "cos": "o cos e sempre acertado (molde_ajuste.fit_waistband, Rafael 2026-12-07): elastico = contorno do corpo na linha do cos + 1 mm, nunca aperta; a ribana tem a cintura pronta das pecas, entao o franzido vem de mais tecido no cos, nunca de cintura menor. (molde_tamanho.py ainda usa 0.92 x cintura, molde_ajuste.add_band)",
   "margem_de_costura_cm": 1.0,
   "gancho_total": {
    "_regra": "depois das outras regras, a costura do gancho (peca + cos - margens) tem de ter pelo menos o gancho do corpo + folga; se faltar, o bico do gancho daquela peca estica para fora ate cobrir",
