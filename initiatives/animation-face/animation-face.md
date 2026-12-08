@@ -12,6 +12,8 @@ Epic 5 quick test (2026-11-13): Audio2Face-3D v3.0 (identity Mark, the earlier t
 
 Dense skin tracking (2026-11-13, `experiments/face-dense/`): BootsTAPIR on the baseline recording, moved onto the woman's mesh as a vertex cache. The tracks agree with MediaPipe within 2 px on a 372 px face. On the character the mouth barely opens: the lips' opening follows the actress's at 0.52 correlation with a 6 px grid and 0.82 with 4 px, and stays 3.8 mm open where hers is shut, since the query frame had the mouth shut and the tracker followed one lip on the seam. Next: lips queried on an open-mouth frame, a finer grid on the mouth and a coarser one elsewhere. Videos in `G:\\mocap-studio-downloads\\review\\2026-11-13\\`.
 
+**Animator's face controls** (acting the face by hand, visemes and expressions as shapes, per-character gain) are planned in [controles-animador](../controles-animador/controles-animador.md), epic `controles-rosto` (2026-12-08).
+
 ## Decided by Rafael (2026-11-12)
 
 - Start with the recordings we already have; then record videos aimed at the problems found.
