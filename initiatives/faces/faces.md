@@ -177,7 +177,8 @@ Audio2Face:** the tests above are embryonic. Git keeps the plans
 - **`mocap-contracts` already carries a face:** `MocapTakeHeader.face_blendshape_names`,
   `MocapFrame.face_blendshapes` and an optional `emotion`.
 - **Per-character exaggeration must be declared, never inferred by code.** The
-  declaration is on a branch of `mocap-contracts`: see `human-model/docs/status.md`.
+  declaration is on a branch of `mocap-contracts` (the human model's old status page holds it, at tag
+  `arquivo/modelo-humano-2026-12-07`).
 - **When a face method is chosen, it has to enter the pipeline:** audio and sync in P1
   and P2, a new step in P3, a rule in P4 for which source owns each channel, and the
   character's declaration in P5.

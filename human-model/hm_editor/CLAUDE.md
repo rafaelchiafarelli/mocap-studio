@@ -1,43 +1,23 @@
-# hm_editor — the Human Model Editor add-on
+# hm_editor — the tape measure
 
-**Role:** the sidebar tab "Human" in Blender. On a plain MPFB human, every slider, saving the recipe and starting a build; on a built model, the live controls and layers. The guide for people: [../docs/character-editor.md](../docs/character-editor.md).
+**Role:** only `tape.py` is left of the Human Model Editor add-on after the 2026-12-07 pruning (the add-on is at tag `arquivo/modelo-humano-2026-12-07`; the copy installed in the portable Blender on G: still works). The investigations measure MPFB bodies with it.
 
-**Entry points:** `../install_editor.py` packs and installs it; `register` in `__init__.py`.
+**Entry points:** `import tape` with this folder on `sys.path` (`../investigations/rig-danca/medir_fita.py`, `medir_extra.py`, `fita_extra.py`).
 
-**Inputs → Outputs:** MPFB's `data/targets/target.json`, a recipe or a built `.blend`, slider moves and typed measures → a recipe `.json`; a build through `build_model.py`.
+**Inputs → Outputs:** a body's vertex positions → pattern-making measures in cm and their paths on the body.
 
 ## Files
 
-- `__init__.py`: properties, operators and panels. `_start` makes the human of a recipe; `_write_recipe` saves one.
-- `catalog.py`: MPFB's sliders by region with readable labels, and the face muscle list. No `bpy`.
-- `recipe.py`: making, checking and reading back a recipe. No `bpy`. `problems` holds the rules: adult age, no genitalia, gender in step with sex.
-- `tape.py`: the pattern-making measures, their paths on the body, which sliders drive each (`DRIVERS`) and the one-control solver. No `bpy`.
-- `human.py`: the MPFB human: create, remove, sliders, macros, stature by measuring, holding typed measures (`fit_measures`), drawing the tape, and reading a recipe back from a body or a built skin.
-- `builder.py`: `build_model.py` in WSL as a background process, read through its log. No `bpy`.
-- `blender_manifest.toml`: the extension's metadata.
-
-`install.json` isn't in git: `install_editor.py` writes it into the package with the WSL distribution and repository.
+- `tape.py`: the pattern-making measures, their paths on the body; `DRIVERS` and the one-control solver served the archived add-on. No `bpy`.
 
 ## Key facts / gotchas
 
-- Shape sliders are never shown on a built file, since bones, muscles and fields would stay behind: panels poll `human.is_built`, which is `HM_controls` existing.
-- The sliders read and write shape keys named as the target, as `assemble.py:28` loads them, so recipes, MPFB's own panel and this one agree.
-- MPFB isn't imported at `register`, as it may not be enabled yet: `_target_json` reads its file from the sibling folder, and `human._services` imports at use.
-- Replacing the open file can't happen inside the operator that asks for it, so `_later` runs it from a timer. Headless there are no timers, so it runs at once. `human.create` itself runs anywhere.
-- Refitting eyes and measuring wait until a slider stops: `_changed`, `SETTLE_DELAY_S`.
-- Setting a control from Python reaches its drivers through `_push_controls`: `update_tag` and a frame change, as `blender/breath_check.py:12` found.
-- The dragged slider stops at 0.8 by `soft_max`; the hard limit stays 1: `_slider_prop`.
-- A both-sides muscle slider isn't a stored value, so it can't be keyframed; the `m_<name>_L` and `_R` controls can: `HM_PT_face_muscles`.
-- MPFB has no rig on this human, so `human.settle` moves the object to keep the feet on the floor. That location isn't in the recipe.
-- Rounded to 4 decimals on the way out, as `recipe_from_file.py:19` does. A value below 0.00005 reads back as absent.
-
-- Joint cubes are helpers, which the evaluated mesh has masked away, so the tape mixes positions from the shape keys: `human.all_verts`. A body without rig also has no breast or bone vertex groups, so the level under the breast comes from fixed vertices: `tape.UNDER_BREAST`.
+- Joint cubes are helpers, which the evaluated mesh has masked away, so the tape needs positions mixed from the shape keys (the archived add-on's `human.all_verts` did it). A body without rig also has no breast or bone vertex groups, so the level under the breast comes from fixed vertices: `tape.UNDER_BREAST`.
 - The tape's levels must change smoothly with the shape, or the solver chases jumps. Looking for the breast's crease jumped by centimetres, so it was dropped: `tape._underbust`.
 - The hip is the fullest seat, not the largest girth, because the rest pose's spread legs stretch a tape lower down: `tape.landmarks`.
 - `ACROMION_SHARE`, `NECK_BASE_RATIO`, `NECK_RATIO` and `UNDER_BREAST_DROP` are declared, set by eye on the neutral woman's tape lines and, for the shoulder, by ANSUR II's breadth for the neutral bodies' height.
-- The panel's Portuguese labels are on purpose, in `tape.MEASURES`: they're the trade's terms, as Rafael uses them.
-- Typed measures are held only when typed or on **Reaplicar medidas**. Moving another slider doesn't re-fit, so a slider can still be dragged freely.
+- The Portuguese labels in `tape.MEASURES` are on purpose: they're the trade's terms, as Rafael uses them.
 
 ## Touchpoints
 
-`../build_model.py` (runs), `../blender/assemble.py` (same MPFB calls as `human.create`), `../blender/recipe_from_file.py` (the headless equivalent of `human.read_recipe`), `../blender/editor_check.py` (the check), `../tests/test_editor.py`.
+`../investigations/rig-danca/`.

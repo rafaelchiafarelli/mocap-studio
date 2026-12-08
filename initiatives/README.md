@@ -23,22 +23,25 @@ Rules specific to this repository:
 - **Faces, major (2026-11-02):** believable faces are a requirement, and Rafael is
   reconsidering the project over them. **Read [faces](faces/faces.md) before any face,
   character or planning work.**
-- **Body results are also bad (Rafael, 2026-11-02).** He'll discuss this later, and
-  gave no details yet. Don't treat body capture as working; ask him before planning
-  body work.
+- **Body results are also bad (Rafael, 2026-11-02).** On 2026-12-07 he pruned the
+  failed paths and chose springs and dampers on bones over the whole MPFB body:
+  [corpo-molas](corpo-molas/corpo-molas.md). Don't treat body capture as working.
 
 ## Index
 
 | Initiative | Status |
 |---|---|
 | [faces](faces/faces.md) | Open — the major open problem, its results and the best tool so far |
-| **human-model** — our own full-body male and female model in layers, bones to skin | First pass done 2026-11-03, read `human-model/docs/` (history: `git log -- initiatives/human-model`) |
-| [muscle-physics](muscle-physics/muscle-physics.md) | Open — what simulated tissue can do: one muscle, then a thigh in layers on the GPU |
-| [tissue-research](tissue-research/tissue-research.md) | To be planned — measured fat, muscle and tissue data to replace declared values |
-| [xray-view](xray-view/xray-view.md) | To be planned — see through the model, with each layer's opacity set separately |
-| [floor-contact](floor-contact/floor-contact.md) | Research, to be planned — a floor the character really stands on, in three levels |
-| [body-type-selection](body-type-selection/body-type-selection.md) | Planned, redesign agreed — choose silhouette and biotype by name, with bones from the measures and the skin as the result of the layers |
-| [fast-review](fast-review/fast-review.md) | Planned, first next — both bodies in one Blender file, no rendering unless asked |
+| [corpo-molas](corpo-molas/corpo-molas.md) | Planned 2026-12-07, under way — the MPFB body on springs and dampers: joint limits and twist, joint helper bones, muscle bones, fat and springs |
+| **human-model** — our own full-body model in layers, bones to skin | First pass 2026-11-03; pruned 2026-12-07, code at tag `arquivo/modelo-humano-2026-12-07` (history: `git log -- initiatives/human-model`) |
+| **muscle-physics** — what simulated tissue can do | Dropped 2026-12-07 in the pruning (code at tag `arquivo/modelo-humano-2026-12-07`; history: `git log -- initiatives/muscle-physics`) |
+| **tissue-research** — measured tissue data | Dropped 2026-12-07 in the pruning (history: `git log -- initiatives/tissue-research`) |
+| **xray-view** — see through the layered model | Dropped 2026-12-07 in the pruning (history: `git log -- initiatives/xray-view`) |
+| **floor-contact** — a floor the character stands on | Dropped 2026-12-07 in the pruning (history: `git log -- initiatives/floor-contact`) |
+| [animation-face](animation-face/animation-face.md) | Planned, under way — the animation body's face, judged against the mouth faders: faders on the new face, lip contact, soft tissue, eyes, audio to face, more actors |
+| **animation-body** — a whole MPFB2 woman with folds and walking shock waves | Dropped 2026-12-07 in the pruning: springs replace the waves (history: `git log -- initiatives/animation-body`) |
+| **body-type-selection** — silhouette and biotype by name, bones from measures | Dropped 2026-12-07 in the pruning; all of it on branch `body-type-selection-backup` (history: `git log -- initiatives/body-type-selection`) |
+| **fast-review** — both bodies in one Blender file | Dropped 2026-12-07 in the pruning (history: `git log -- initiatives/fast-review`) |
 | [bugs](bugs/bugs.md) | Backlog |
 | [baseline](baseline/baseline.md) | Planned — not active while the MVP (`MVP-plan.md`) is on hold |
 | [versioning](versioning/versioning.md) | To be planned — one versioning system for the whole workflow |
