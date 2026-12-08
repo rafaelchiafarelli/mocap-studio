@@ -1,0 +1,32 @@
+# roupas-parametricas — garments made to a character's measure from 2D patterns
+
+**Goal:** a package of parametric garments. One script per garment, or per kind of garment, takes the character's measures, alters the 2D pattern by Rafael's pattern-making rules, writes a technical sheet a seamstress can sew from, and dresses the character with the garment placed at rest on declared body lines. If the garment comes out big, it stays big. Rafael, 2026-12-07; this initiative planned the same day.
+
+**Sources of truth, in order:** the character; the 2D pattern; the assembly, which adds to the pattern where each cut and seam lies on the body and how pieces align, including creases, folds and loose cloth.
+
+**Why patterns:** Rafael sews. He must bring his own patterns in and export patterns for seamstresses.
+
+**Rejected:** floating cloth into place with seam springs, basting or pins ("absurdamente fraca"). Garments are placed, not simulated into place.
+
+**Rules:** Rafael's pattern rules of 2026-12-07 are in `human-model/investigations/rig-danca/HANDOFF-ficha-shorts-2026-12-07.md` ("Rafael's pattern rules"). The first task moves the ones the code applies into the garment's data file.
+
+**Code today:** `human-model/investigations/rig-danca/`: `molde_ard.py` (the ARADEFE pieces as data), `molde_ajuste.py` (the alteration engine), `fichas_ard.json` (garment rules and design values), `abnt_base.json` (base body per size), `medir_linha_cos.py` and `medir_extra.py` (measures), `ficha_shorts.py` (the ARD-031 sheet, v2), `montagem_shorts_ARD031.md` (the assembly sheet, draft 2).
+
+**Test bodies:** Cibele (`G:\mocap-studio-downloads\review\2026-11-29\caminhada_pose_a\caminhada_16_16.blend`) and Carla (`G:\mocap-studio-downloads\review\2026-11-15\corpo_novo\2nd_test_female.blend`), as in `initiatives/corpo-molas/`.
+
+## Epics, in order
+
+1. [ficha-tecnica](epics/ficha-tecnica/ficha-tecnica.md): the technical sheet of a made-to-measure garment, starting with ARD-031 shorts v3.
+2. `linhas-no-corpo` (outlined): the modelista's lines (waistband line, side line, crotch, hems) traced on the body as declared curves.
+3. `vestir-no-repouso` (outlined): the altered pieces placed on those lines at rest, no simulation.
+4. `roupa-na-armadura` (outlined): the garment bound to the one armature of `corpo-molas` (weights from the skin, spring chains on loose cloth). Waits for `corpo-molas`' first epics.
+
+## Gates
+
+- Each epic ends with Rafael's verdict on the review files in `G:\mocap-studio-downloads\review\<date>\`, each version in its own folder (nothing overwritten).
+- No render unless asked.
+
+## Open decisions (before epic 1 is implemented)
+
+- **Where the package lives.** Today the code is investigation code in `rig-danca/`. Options: leave it there until epic 3, or move it in its own task to `human-model/roupas/` (one module per garment, the engine shared).
+- **Working copy.** This clone carries the `corpo-molas` chain (`epics`, `tasks` and a task branch). The skill allows one chain per clone, so this initiative's chain needs its own clone (for example `~/workspace/mocap-studio-roupas`), or waits for `corpo-molas`' current task to merge.

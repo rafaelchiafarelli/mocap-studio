@@ -33,6 +33,7 @@ Rules specific to this repository:
 |---|---|
 | [faces](faces/faces.md) | Open — the major open problem, its results and the best tool so far |
 | [corpo-molas](corpo-molas/corpo-molas.md) | Planned 2026-12-07, under way — the MPFB body on springs and dampers: joint limits and twist, joint helper bones, muscle bones, fat and springs |
+| [roupas-parametricas](roupas-parametricas/roupas-parametricas.md) | Planned 2026-12-07 — garments made to a character's measure from 2D patterns: technical sheet (ARD-031 shorts v3 first), lines on the body, placed at rest, bound to the armature |
 | **human-model** — our own full-body model in layers, bones to skin | First pass 2026-11-03; pruned 2026-12-07, code at tag `arquivo/modelo-humano-2026-12-07` (history: `git log -- initiatives/human-model`) |
 | **muscle-physics** — what simulated tissue can do | Dropped 2026-12-07 in the pruning (code at tag `arquivo/modelo-humano-2026-12-07`; history: `git log -- initiatives/muscle-physics`) |
 | **tissue-research** — measured tissue data | Dropped 2026-12-07 in the pruning (history: `git log -- initiatives/tissue-research`) |

@@ -1,0 +1,16 @@
+# 1 — ARD-031 shorts, sheet v3
+
+**Contract:**
+- **In:** the ARD-031 pattern zip (`G:\mocap-studio-downloads\models\conjunto_top_shorts\OneDrive_2026-11-28.zip`), the body's measures (`review\2026-11-29\moldes_ajustados\medidas_cibele.json`, from `medir_extra.py`) and the body measured from lowered waistband lines (`review\2026-12-07\ficha_shorts\medidas\cibele_linha_cos.json`, from `medir_linha_cos.py`). Same command line as v2 (`ficha_shorts.py`, see its docstring).
+- **Change 1, the size difference over all pieces:** `molde_ajuste.py` `alter_shorts` step 2 (today: the side strips take the whole hip difference) gives each piece a share of the hip difference proportional to its width at the hip line: front, side strip and back, both sides. The hip line is declared in `fichas_ard.json` (`shorts_ARD031.linha_do_quadril_cm`, cm under the pattern's waist), never inferred. `fichas_ard.json` `shorts_ARD031.quadril` is rewritten to describe the new rule. The rule applies wherever `alter_shorts` runs (`ficha_shorts.py`, `molde_cena.py`, `molde_tamanho.py`).
+- **Change 2, the waistband fit as a fixed step:** the waistband computed in `ficha_shorts.run` (elastic = the body's girth on the waistband line + 1 mm; rib band = the shell's finished waist; gathers from more band fabric, never a smaller waist) becomes a named step of the alteration, and `fichas_ard.json` `shorts_ARD031.cos` describes it (today it still says 0.92 of the waist). The rise under the waist stays a parameter (`--cos-abaixo`, default 5).
+- **Change 3, the ease check:** the sheet's check table flags every ease under 1 cm (body measure against the altered pattern's) unless the garment is marked tight: a `justa` flag in the garment's entry of `fichas_ard.json` (`false` for ARD-031). Any ease under 1 mm is an error, tight or not.
+- **Seams stay matched:** after the alteration, every seam's two edges are the same length within 1 mm, and the notches of each seam meet within 1 mm. The check table shows both.
+- **Out:** `review\<date>\ficha_shorts\ficha_tecnica_v3\` (the sheet's HTML, its PNG by headless Chrome, `molde_shorts.json`). v2 stays as it is.
+- **Test (plain Python, in `hm.sh pytest`):** synthetic pieces (no ARADEFE data in the repository): a hip difference spread over three pieces by their widths, the shares summing to the difference, seams still matched; the ease check flags 0.5 cm unless `justa`, and refuses 0.05 cm.
+
+**Dependencies:** none beyond v2's (plain Python, numpy; the pattern zip and measures on G:). Headless Chrome on Windows for the PNG.
+
+**Pre-work:** Rafael declares the hip line of ARD-031 (cm under the waist), or says where to read it (a notch on the pattern, or ABNT's body).
+
+**Open for Rafael:** whether the new size rule also replaces the old one for the jacket (`alter_jacket`), which this task leaves unchanged.
