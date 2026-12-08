@@ -16,7 +16,7 @@
 
 ## Epics, in order
 
-1. [ficha-tecnica](epics/ficha-tecnica/ficha-tecnica.md): the technical sheet of a made-to-measure garment, starting with ARD-031 shorts v3.
+1. [ficha-tecnica](epics/ficha-tecnica/ficha-tecnica.md): the technical sheet of a made-to-measure garment, starting with the hip line measured on the body and ARD-031 shorts v3.
 2. `linhas-no-corpo` (outlined): the modelista's lines (waistband line, side line, crotch, hems) traced on the body as declared curves.
 3. `vestir-no-repouso` (outlined): the altered pieces placed on those lines at rest, no simulation.
 4. `roupa-na-armadura` (outlined): the garment bound to the one armature of `corpo-molas` (weights from the skin, spring chains on loose cloth). Waits for `corpo-molas`' first epics.
