@@ -101,15 +101,27 @@ src_R = np.einsum("ij,fkjl->fkil", G, src_R)
 src_P = np.einsum("ij,fkj->fki", G, src_P)
 
 # ---------------------------------------------------------------- body
-bpy.ops.wm.read_homefile(use_empty=True)
+# --corpo BLEND (2026-11-30, Carla = 2nd_test_female): an existing MPFB body (its shape keys baked, no rig) instead
+# of the ARADEFE woman; it gets rigify.human as medir_extra.py did
+BODY_BLEND = argv[argv.index("--corpo") + 1] if "--corpo" in argv else None
+if BODY_BLEND:
+    bpy.ops.wm.open_mainfile(filepath=BODY_BLEND)
+else:
+    bpy.ops.wm.read_homefile(use_empty=True)
 for mod in ("rigify", "bl_ext.user_default.mpfb"):
     bpy.ops.preferences.addon_enable(module=mod)
 from bl_ext.user_default.mpfb.services.humanservice import HumanService
 WOMAN = {"gender": 0.0, "age": 0.5, "muscle": 0.5, "weight": 0.5, "proportions": 0.55,
          "height": 0.52, "cupsize": 0.55, "firmness": 0.6,
          "race": {"asian": 0.33, "caucasian": 0.33, "african": 0.33}}   # = opensew_ard.py
-body = HumanService.create_human(mask_helpers=True, detailed_helpers=True, extra_vertex_groups=True,
-                                 feet_on_ground=True, scale=0.1, macro_detail_dict=WOMAN)
+if BODY_BLEND:
+    body = next(o for o in bpy.data.objects if o.type == "MESH" and o.data.shape_keys)
+    for o in list(bpy.data.objects):
+        if o is not body:
+            bpy.data.objects.remove(o, do_unlink=True)
+else:
+    body = HumanService.create_human(mask_helpers=True, detailed_helpers=True, extra_vertex_groups=True,
+                                     feet_on_ground=True, scale=0.1, macro_detail_dict=WOMAN)
 rig = HumanService.add_builtin_rig(body, "rigify.human")
 body.name, rig.name = "corpo", "rig"
 scn = bpy.context.scene
