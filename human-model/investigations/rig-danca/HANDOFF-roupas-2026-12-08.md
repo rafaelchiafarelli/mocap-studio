@@ -21,7 +21,7 @@ Both are merged into the local `tasks`. The suite is `sh human-model/hm.sh pytes
 ## Next
 
 1. **Rafael's verdict on both sheets and both hip-line `.blend` files.** This is the epic's gate. If he approves, merge `tasks → ficha-tecnica → epics → roupas-parametricas → features → dev`, `--no-ff`, and push `dev` and `roupas-parametricas`. Fix the dev below first.
-2. **Open findings** (in `rig-danca/CLAUDE.md`, under `ficha_shorts.py`): ARD-031's strip back edge is 0.6 cm longer than the back's side. That seam's notches miss by 0.3 cm in M, G and GG. **Checked against the PDF (2026-12-08): the miss is in the source; `NOTCH_PATHS` is right.** What to do about it (true the notches, or leave the source as it is) is Rafael's call.
+2. **Open findings** (in `rig-danca/CLAUDE.md`, under `ficha_shorts.py`): ARD-031's strip back edge is 0.6 cm longer than the back's side. That seam's notches miss by 0.3 cm in M, G and GG. **Checked against the PDF (2026-12-08): the miss is in the source; `NOTCH_PATHS` is right.** **Closed (Rafael, 2026-12-08):** it is factory ease for a light gather; left as the source has it, and placing the garment spreads the extra along the seam (epic `vestir-no-repouso`).
 3. **Then epic 2, `linhas-no-corpo`:** the modelista's lines traced on the body. Plan its tasks with Rafael first: it is only outlined. After it come `vestir-no-repouso` (the shorts placed on the body, the `.blend` Rafael wants to see) and `roupa-na-armadura`.
 4. Every result for **both Cibele and Carla** (Rafael).
 
