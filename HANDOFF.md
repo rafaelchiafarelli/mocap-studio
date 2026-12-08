@@ -171,13 +171,15 @@ script ─▶ mocap-preprod agents ─▶ creative brief + worklist ─▶ speci
 | `mocap-sync-fw` | ESP32 LED flash firmware | **Parked**, not scheduled |
 | `mocap-extract` | Processing PC: P3, intake + `watch` listener, alignment, calibration, FreeMoCap, **per-camera metrics** | `baseline` in progress: body/2, quality and watch open |
 | `mocap-adapt` | P4: smoothing, feet on the floor, `MocapTake` | `baseline` planned, not active |
-| `mocap-blender` | P5: add-on, animated empties, NLA; film tools; control surface (DJ-Tech 4-Mix) | `mvp` tasks done, on hold; `baseline`, `integration` planned; `environments` proposed; `control-surface` working (0.1.49, tasks 1–47 on branch `47-documentation`; docs `control_surface/docs/`) |
+| `mocap-blender` | P5: add-on, animated empties, NLA; film tools; control surface (DJ-Tech 4-Mix) | `mvp` tasks done, on hold; `baseline`, `integration` planned; `environments` proposed; `control-surface` working (0.1.79 on `dev` since 2026-12-07: DJ-Tech, multi-device with Arduino, SMC-PAD and SMC-Mixer, direction; docs `control_surface/docs/`); `editing` planned |
 | `mocap-preprod` | pre-production agents (readiness, decisions, 7 specialists) | `preprod-link` in progress; bugs backlog |
 | `mocap-audio` | audio generation survey + shared utilities | No initiatives |
 | `mocap-dashboard` | film workflow dashboard (Python + React) | `workflow-dashboard` planning; first slice ported to Python |
 | `mocap-previz` | script → shot list → 3D blocking → layered SVG storyboard | `validation` planned, waits for Rafael's go-ahead |
 | `mocap-writer` | script editor: fork of Trelby (GPL-2.0, Python), writes Fountain for the workhorse; `upstream` = trelby/trelby | `workflow-link` planned; bugs backlog; its full list is in `initiatives/README.md` |
-| `mocap-studio` | environment, per-take CLI, bottleneck study, faces | `human-model` current priority; `faces` open; `versioning` to be planned; `baseline` not active |
+| `mocap-studio` | environment, per-take CLI, bottleneck study, faces | `corpo-molas` current priority (the human model, merged into `dev` 2026-12-07); `faces` open; `versioning` to be planned; `baseline` not active |
+
+On 2026-12-07 every repository's unmerged work went into its `dev` and was pushed, and the superproject points at each `dev` (Rafael: "publique tudo, não deixe nada de fora, coloque tudo na dev").
 
 Each repository has its own `.claude/` skill and, except `mocap-audio`, its own
 `initiatives/` folder. Create

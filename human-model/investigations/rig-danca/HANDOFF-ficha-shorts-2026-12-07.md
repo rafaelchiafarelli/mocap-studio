@@ -85,6 +85,8 @@ The `corpo-molas` initiative (`initiatives/corpo-molas/`) is the armature side. 
 
 ## Integration with `dev` (Rafael, 2026-12-07: "uma integração grande com dev")
 
+**Done the same night:** `corpo-molas` → `features` → `dev` (`9ac4b67`, mocap-blender conflict resolved), then every submodule's unmerged work into its own `dev`, all pushed. The table below is the state before.
+
 **State on 2026-12-07:**
 
 | Branch | Commits not in `dev` | Commits of `dev` missing | Last |
