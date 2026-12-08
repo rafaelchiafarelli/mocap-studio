@@ -1,9 +1,10 @@
 """Made-to-measure: the ARADEFE patterns altered to a character's body by pattern-making rules, not by scaling
 (Rafael 2026-11-29, from G:\\mocap-studio-downloads\\models\\como_redimensionar_molde.md). Plain Python, no Blender.
 
-    python3 human-model/investigations/rig-danca/molde_ajuste.py SHORTS_ZIP JACKET_ZIP MEDIDAS.json OUT.json
+    python3 human-model/investigations/rig-danca/molde_ajuste.py SHORTS_ZIP JACKET_ZIP MEDIDAS.json QUADRIL.json OUT.json
 
-MEDIDAS.json is medir_extra.py's output for one character. The layers:
+MEDIDAS.json is medir_extra.py's output for one character, QUADRIL.json medir_quadril.py's (the hip line, where the
+shorts' hip difference is shared among the pieces; since 2026-12-07). The layers:
 1. the body's measures (the editor's tape + fita_extra.py);
 2. general operations, here: lengthen (cut on a horizontal line and spread or overlap, the top or the bottom kept),
    move (each edge's start point displaced, the points between two of them following along the edge), true-up
@@ -299,7 +300,71 @@ def leg_opening(pieces, side):
     return sum(L(A.edge(pieces[n + side], "hem")) for n in ("Dianteiro_", "Traseiro_", "Lateral_"))
 
 
-def alter_shorts(pieces, body, base, ficha, log, margin):
+def width_at(piece, y):
+    """The piece's width across its own drawing (x) at height y."""
+    xs = []
+    p = A.outline(piece)
+    for a, b in zip(p, p[1:] + p[:1]):
+        if (a[1] - y) * (b[1] - y) < 0:
+            xs.append(a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]))
+    return (max(xs) - min(xs)) if len(xs) >= 2 else 0.0
+
+
+def hip_line_on_pieces(below_waist_cm, cos_abaixo_cm, margin):
+    """The body's hip line as cm under the shell pieces' top edge: the waistband's top sits cos_abaixo_cm under the
+    natural waist, the shell starts (band height - margin) under that, and the piece has its own top margin."""
+    return below_waist_cm - cos_abaixo_cm - (A.BAND_HEIGHT_CM - margin) + margin
+
+
+SHORTS_PIECES = ("Dianteiro_", "Lateral_", "Traseiro_")
+
+
+def side_top_y(piece, name):
+    """Where the hip line is measured from on a shorts piece: the top of its side seam(s), where the waist meets
+    them. Not the piece's highest point: the back's waist rises to the centre back, and a line taken from there
+    cut only its tip (Carla, 2026-12-07)."""
+    if name.startswith("Dianteiro"):
+        return start(piece, "waist")[1]
+    if name.startswith("Traseiro"):
+        return start(piece, "side")[1]
+    return (start(piece, "waist_back")[1] + start(piece, "front")[1]) / 2
+
+
+def width_under_side_top(piece, name, below_cm):
+    return width_at(piece, side_top_y(piece, name) - below_cm)
+
+
+def hip_shares(pieces, hip_line_cm, side):
+    """Each piece's share of one side's hip difference, by its width at the hip line (Rafael 2026-12-07: a little
+    from each piece)."""
+    w = {n: width_under_side_top(pieces[n + side], n, hip_line_cm) for n in SHORTS_PIECES}
+    total = sum(w.values())
+    if total <= 0:
+        raise ValueError("the hip line (%.1f cm under the top) misses the pieces of side %s" % (hip_line_cm, side))
+    return {n: w[n] / total for n in SHORTS_PIECES}, w
+
+
+def share_hip(pieces, dH, hip_line_cm, log):
+    """alter_shorts step 2 (Rafael 2026-12-07: size differences spread over all pieces, a little from each): each side
+    takes half the hip difference, shared by the pieces' widths at the hip line; each piece widens at its side seams,
+    its edges moved whole so the seams keep their lengths."""
+    out = {}
+    for s in ("L", "R"):
+        share, w = hip_shares(pieces, hip_line_cm, s)
+        d = {n: dH / 2 * share[n] for n in SHORTS_PIECES}
+        lat, fr, bk = pieces["Lateral_" + s], pieces["Dianteiro_" + s], pieces["Traseiro_" + s]
+        move(lat, {e: (outward(lat, e) * d["Lateral_"] / 2, 0.0) for e in ("back", "waist_back", "front", "hem")})
+        move(fr, {e: (outward(fr, "side") * d["Dianteiro_"], 0.0) for e in ("side", "waist")})
+        move(bk, {e: (outward(bk, "side") * d["Traseiro_"], 0.0) for e in ("side", "hem")})
+        out[s] = d
+        if s == "L":
+            log.append("Quadril: %+.1f cm repartidos entre as pecas pela largura na linha do quadril (%.1f cm abaixo do alto da lateral): "
+                       "dianteiro %.1f cm de largura -> %+.2f, lateral %.1f -> %+.2f, traseiro %.1f -> %+.2f, de cada lado"
+                       % (dH, hip_line_cm, w["Dianteiro_"], d["Dianteiro_"], w["Lateral_"], d["Lateral_"], w["Traseiro_"], d["Traseiro_"]))
+    return out
+
+
+def alter_shorts(pieces, body, base, ficha, log, margin, hip_line_cm):
     dH = body["hip"] - base["hip"]
     g = ficha["gancho"]
     base_rise = garment_rise(pieces, margin) - g["folga_gancho_cm"]
@@ -311,12 +376,8 @@ def alter_shorts(pieces, body, base, ficha, log, margin):
     for name, p in pieces.items():
         lengthen(p, top_y(p) - drop / 2, dR, keep="top")
     log.append("Gancho: %+.1f cm numa linha %.1f cm abaixo da cintura, em todas as pecas" % (dR, drop / 2))
-    # 2. hip in the side strips
-    for s in ("L", "R"):
-        p = pieces["Lateral_" + s]
-        disp = {e: (outward(p, e) * dH / 4, 0.0) for e in ("back", "waist_back", "front", "hem")}
-        move(p, disp)
-    log.append("Quadril: cada borda longa das faixas laterais %+.2f cm (1/4 do quadril); a faixa alarga %+.2f" % (dH / 4, dH / 2))
+    # 2. hip, over every piece (Rafael 2026-12-07)
+    share_hip(pieces, dH, hip_line_cm, log)
     # 3. crotch extensions, the inseam parallel
     ext = ficha["extensao_do_gancho"]
     for s in ("L", "R"):
@@ -368,6 +429,74 @@ def add_band(pieces, waist_cm):
     return n
 
 
+MIN_EASE_CM = 0.1     # Rafael 2026-12-07: at least 1 mm of ease everywhere, the elastic included
+EASE_CHECK_CM = 1.0   # under this, the sheet flags the ease, unless the garment is marked tight (`justa`)
+BAND_SEQUENCE = [("Dianteiro_R", "waist"), ("Lateral_R", "waist_front"), ("Lateral_R", "waist_back"), ("Traseiro_R", "waist"),
+                 ("Traseiro_L", "waist"), ("Lateral_L", "waist_back"), ("Lateral_L", "waist_front"), ("Dianteiro_L", "waist")]
+
+
+def shell_waist(pieces, margin):
+    """The shell's finished waist: every piece's waist edge less its seam allowances (the side strip's waist is two
+    edges, an allowance at each end)."""
+    w = sum(L(A.edge(pieces[k], e)) - 2 * margin for k, e in (("Dianteiro_L", "waist"), ("Dianteiro_R", "waist"),
+                                                              ("Traseiro_L", "waist"), ("Traseiro_R", "waist")))
+    return w + sum(L(A.edge(pieces[k], "waist_back")) + L(A.edge(pieces[k], "waist_front")) - 2 * margin
+                   for k in ("Lateral_L", "Lateral_R"))
+
+
+def fit_waistband(pieces, girth_cm, margin):
+    """The waistband fitted to the body, always (Rafael 2026-12-07: "acertar o cos sempre"): the elastic at the body's
+    girth on the waistband line + MIN_EASE_CM, never a squeeze; the rib band as long as the shell's finished waist,
+    so gathers come from more band fabric than waist, never from a smaller waist; the marks on the band where each
+    shell seam meets it, from the centre front."""
+    shell = shell_waist(pieces, margin)
+    elastic = girth_cm + MIN_EASE_CM
+    rib = max(shell, elastic)
+    acc, marks = 0.0, []
+    for k, e in BAND_SEQUENCE:
+        acc += (L(A.edge(pieces[k], e)) - (2 * margin if not k.startswith("Lateral") else margin)) * rib / shell
+        marks.append((k, e, acc))
+    return {"cintura_pecas": shell, "elastico": elastic, "ribana": rib, "franzido": rib / elastic, "piques_cos": marks,
+            "cos": {"comprimento": rib + 2 * margin, "altura": 2 * A.BAND_HEIGHT_CM}}
+
+
+def ease_flag(body_cm, garment_cm, tight=False, rule=False):
+    """The ease of one measure and its flag: 'erro' under MIN_EASE_CM always; 'aviso' under EASE_CHECK_CM unless the
+    garment is tight or the measure's ease is set by a rule (the elastic)."""
+    ease = garment_cm - body_cm
+    if ease < MIN_EASE_CM - 1e-9:
+        return ease, "erro"
+    if ease < EASE_CHECK_CM and not tight and not rule:
+        return ease, "aviso"
+    return ease, ""
+
+
+def seam_match(before, after, seams, tol=0.1):
+    """Each seam's two edges against the source pattern's: the difference between them must not change by more than
+    tol cm (ARD-031's own back side seam is 0.6 cm longer on the strip, at the waist end)."""
+    rows = []
+    for r in seam_report(before, after, seams):
+        r["ok"] = abs(r["mudou_a_diferenca_cm"]) <= tol
+        rows.append(r)
+    return rows
+
+
+def notch_match(before, after, notches, pairs, tol=0.1):
+    """Notches that must meet: [(piece_a, piece_b)], each with one notch on the seam's edge, given as
+    {piece: [(edge, cm from the waist, from_start)]}; compared from the hem end, where the edges start together.
+    Like seam_match, against the source pattern: the alteration must not move them apart by more than tol cm (in
+    ARD-031 they already miss by 0.3 cm in sizes M, G and GG as read from the .plt; they meet in P)."""
+    rows = []
+    for a, b in pairs:
+        (ea, da, _), (eb, db, _) = notches[a][0], notches[b][0]
+        d0 = (L(A.edge(before[a], ea)) - da) - (L(A.edge(before[b], eb)) - db)
+        ha, hb = L(A.edge(after[a], ea)) - da, L(A.edge(after[b], eb)) - db
+        rows.append({"costura": "%s.%s + %s.%s" % (a, ea, b, eb), "da_barra_cm": [round(ha, 2), round(hb, 2)],
+                     "diferenca_na_origem_cm": round(d0, 2), "diferenca_cm": round(ha - hb, 2),
+                     "ok": abs((ha - hb) - d0) <= tol})
+    return rows
+
+
 # ---------------------------------------------------------------- checks
 
 def seam_report(before, after, seams, gathered=()):
@@ -383,7 +512,7 @@ def seam_report(before, after, seams, gathered=()):
     return rows
 
 
-def run(shorts_zip, jacket_zip, medidas):
+def run(shorts_zip, jacket_zip, medidas, quadril):
     abnt = json.load(open(os.path.join(HERE, "abnt_base.json")))
     fichas = json.load(open(os.path.join(HERE, "fichas_ard.json")))
     body = dict(medidas["medidas_cm"])
@@ -407,7 +536,8 @@ def run(shorts_zip, jacket_zip, medidas):
     orig = copy.deepcopy(sh)
     add_band(orig, base["waist"])
     log = ["Shorts: tamanho base %s pelo quadril (corpo %.1f; base ABNT %.1f)" % (ss, body["hip"], base["hip"])]
-    info = alter_shorts(sh, body, base, fs, log, fs["margem_de_costura_cm"])
+    hip_line = hip_line_on_pieces(quadril["linha_do_quadril"]["abaixo_da_cintura_cm"], 0.0, fs["margem_de_costura_cm"])
+    info = alter_shorts(sh, body, base, fs, log, fs["margem_de_costura_cm"], hip_line)
     n = add_band(sh, body["waist"])
     log.append("Cos: %.1f cm (0.92 x cintura %.1f)" % (n, body["waist"]))
     m = fs["margem_de_costura_cm"]
@@ -421,8 +551,8 @@ def run(shorts_zip, jacket_zip, medidas):
 
 
 if __name__ == "__main__":
-    shorts_zip, jacket_zip, medidas_path, out_path = sys.argv[1:5]
-    res = run(shorts_zip, jacket_zip, json.load(open(medidas_path)))
+    shorts_zip, jacket_zip, medidas_path, quadril_path, out_path = sys.argv[1:6]
+    res = run(shorts_zip, jacket_zip, json.load(open(medidas_path)), json.load(open(quadril_path)))
     json.dump(res, open(out_path, "w"), indent=1, ensure_ascii=False)
     for g in ("casaco", "shorts"):
         print("\n".join(res[g]["log"]))
