@@ -30,7 +30,7 @@ Both are merged into the local `tasks`. The suite is `sh human-model/hm.sh pytes
 - **What happened:** commit `5c5a7ff` (a roupas-parametricas plan commit, made with `commit -a` in `~/workspace/mocap-studio`) swept in another session's uncommitted corpo-molas task 1 work. That work was pushed to `dev`: `pose-capture/rig_body.py`, `rig-danca/bake_rig.py`, `rig-danca/caminhada_cmu.py`, and both folders' `CLAUDE.md`.
 - **What is missing:** its new files `pose-capture/ossos_torcao.py` and `comparar_torcao.py` were untracked and did not go. On `dev`, `rig_body.py` imports a module that is not there, so `monta.sh` fails. pytest still passes.
 - **Rafael (2026-12-08): let the other session finish.** Once it has committed its task, check whether `dev` holds `ossos_torcao.py` (`git ls-tree origin/dev human-model/investigations/pose-capture/`).
-  - If it doesn't, ask Rafael: revert those five files on `dev` (a `fixes/0000100/...` from this clone), or wait for corpo-molas to merge up.
+  - If it doesn't, ask Rafael: revert those five files on `dev` (a `fixes/000100/...` from this clone), or wait for corpo-molas to merge up.
 - **This clone's branches carry `5c5a7ff` too** (they start from that `dev`). Merging them up adds nothing new.
 
 ## Commands
