@@ -11,3 +11,5 @@
 **Dependencies:** none beyond what `rig_body.py` uses (MPFB in the portable Blender on G:, Rigify bundled).
 
 **Pre-work:** none; both bodies exist on G:.
+
+**Status:** done 2026-12-07, awaiting Rafael's verdict (`G:\mocap-studio-downloads\review\2026-12-07\corpo_molas\`). Rafael's choices on 2026-12-07: twist bones are children over the segment's distal half, since the segment keeps its full length for Rigify; `caminhada_cmu.py` shares the bones through `pose-capture/ossos_torcao.py`; the test turns the segment with the distal bone held still; `--dq` is off by default, and both variants are shown side by side (`comparar_torcao.py`).
