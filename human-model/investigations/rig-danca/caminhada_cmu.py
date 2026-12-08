@@ -255,6 +255,9 @@ last_q = {}
 for fr, w, ts in frames:
     f = min(int(round(ts / frame_time)), len(data) - 1)
     B = basis_of(pose_mats(f, z_off))
+    lock = {n: Matrix(B[n].tolist()) for d, (g, _) in ot.LOCKS.items() for n in (d + ".L", d + ".R", g + ".L", g + ".R")}
+    ot.lock_twist({b.name: b.matrix_local.copy() for b in bones}, lock)   # wrist and ankle twist into forearm and shin
+    B.update({n: np.array(m) for n, m in lock.items()})
     for n in MAP:
         pb = rig.pose.bones[n]
         q = Matrix(B[n][:3, :3].tolist()).to_quaternion()
