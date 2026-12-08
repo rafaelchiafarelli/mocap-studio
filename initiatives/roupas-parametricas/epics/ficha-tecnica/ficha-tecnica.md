@@ -4,6 +4,6 @@
 
 **Tasks, in order:**
 1. [1-linha-do-quadril](tasks/1-linha-do-quadril-done.md)
-2. [2-ficha-shorts-v3](tasks/2-ficha-shorts-v3.md)
+2. [2-ficha-shorts-v3](tasks/2-ficha-shorts-v3-done.md)
 
 **Gate:** Rafael's verdict on sheet v3 for Cibele (and Carla, if the task's check runs on her too).
