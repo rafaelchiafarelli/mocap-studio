@@ -31,3 +31,4 @@
 - **Where the package lives:** in `human-model/investigations/rig-danca/` for now; moving it to its own folder is a task of its own when Rafael asks.
 - **Working copy:** this chain runs in its own clone, `~/workspace/mocap-studio-roupas`, because `~/workspace/mocap-studio` carries the `corpo-molas` chain. Its container branches (`features`, `epics`, `tasks`) stay local to that clone; only `roupas-parametricas`, the task branches and `dev` are pushed.
 - **Every result for both bodies,** Cibele and Carla, with a `.blend` to check by eye.
+- **All bodies in one `.blend`** (Rafael, 2026-12-08): from now on every review `.blend` holds all the test bodies together, side by side, not one file per body.
