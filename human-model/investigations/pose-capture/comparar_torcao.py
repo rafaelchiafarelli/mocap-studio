@@ -4,8 +4,8 @@ file): for each rigged body, four copies in a row, each in ossos_torcao's sectio
     python3 human-model/blender_run.py human-model/investigations/pose-capture/comparar_torcao.py OUT.blend NAME BODY.blend [NAME BODY.blend ...]
 
 BODY.blend: a rig_body.py output (HM_rig, HM_body). One row per body, front to back in the order given; from left to
-right: today's merge (no twist bones, no lock) without and with Preserve Volume, then the twist bones with the
-wrist/ankle lock without and with it. A label over each copy says which. Timeline: rest, then each test pose held
+right: today's merge (no twist bones, nothing spread) without and with Preserve Volume, then the twist bones with the
+twist spread along forearm and shin, without and with it. A label over each copy says which. Timeline: rest, then each test pose held
 HOLD frames with rest between; a marker names each pose. The copies of one body share its mesh; each has its own rig.
 """
 import os, sys
@@ -17,9 +17,9 @@ import ossos_torcao as ot
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 out, bodies = argv[0], list(zip(argv[1::2], argv[2::2]))  # pairs: blender_run.py turns only bare paths into Windows ones
-VARIANTS = [(False, False), (False, True), (True, False), (True, True)]  # (twist bones and lock, dq)
+VARIANTS = [(False, False), (False, True), (True, False), (True, True)]  # (twist bones and spread, dq)
 LABEL = {"fusao_lbs": "fusao de hoje, sem DQ", "fusao_dq": "fusao de hoje, com DQ",
-         "torcao_lbs": "torcao + trava, sem DQ", "torcao_dq": "torcao + trava, com DQ"}
+         "torcao_lbs": "torcao espalhada, sem DQ", "torcao_dq": "torcao espalhada, com DQ"}
 SPACING_M, ROW_M = 1.1, 1.5
 HOLD, GAP = 10, 15
 
@@ -85,7 +85,7 @@ for pname, distal, deg in ot.TEST_POSES:
 for rig, tw in copies:
     for f, pose in timeline:
         if pose:
-            q = ot.pose_test(rig, pose[0], pose[1], lock=tw)
+            q = ot.pose_test(rig, pose[0], pose[1], spread=tw)
         else:
             ot.reset_pose(rig)
             q = {}
