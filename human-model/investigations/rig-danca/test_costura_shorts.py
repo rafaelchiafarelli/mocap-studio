@@ -70,3 +70,14 @@ def test_barra_sobe_prende_a_costura_inteira_e_gancho_solto_deixa_a_sobra():
     assert np.allclose(np.diff([a for _, a in sobe]), 24.0 / 28.0 * 0.5)   # eased in evenly
     curta = C.centro_preso(d, 28.0, 30.0, "barra_sobe")                   # a seam shorter than its line
     assert [a for _, a in curta] == list(d)
+
+
+def test_barra_na_volta_gira_para_onde_menos_mexe():
+    t = np.linspace(0, 2 * np.pi, 201)
+    volta = np.c_[0.1 * np.cos(t), 0.1 * np.sin(t), np.zeros_like(t)]      # a 10 cm radius leg, closed
+    arcos = np.linspace(0.0, 70.0, 36)[:-1]                               # a 70 cm hem, 35 points
+    giro = 0.3                                                            # where the rounds left it: turned 0.3 rad
+    atual = np.c_[0.1 * np.cos(giro + arcos / 70 * 2 * np.pi), 0.1 * np.sin(giro + arcos / 70 * 2 * np.pi), np.full(35, 0.5)]
+    P, g = C.na_volta(volta, arcos, 70.0, atual, passo=0.001)
+    assert abs(g - 0.1 * giro) < 0.002                                    # the turn found, in metres along the path
+    assert np.linalg.norm((P - atual)[:, :2], axis=1).max() < 0.002
