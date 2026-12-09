@@ -6,7 +6,8 @@ draft 1 of montagem_shorts_ARD031.md). Plain Python, no Blender, no plotting lib
 
 MEDIDAS.json is medir_extra.py's output, LINHA_COS.json medir_linha_cos.py's (the body measured from a lowered line),
 QUADRIL.json medir_quadril.py's (the hip line, where the hip difference is shared among the pieces), --linhas
-medir_linhas_shorts.py's (the largest girth, when fichas_ard.json picks the size by it: sheet v4, Rafael 2026-12-08).
+medir_linhas_shorts.py's (the largest girth, when fichas_ard.json picks the size by it: sheet v4,
+Rafael 2026-12-08; measured only down to the hip: sheet v5).
 Writes OUT_DIR/ficha_tecnica_shorts.html (front, back and side flats, the source pattern and the altered one, one
 colour per piece) and OUT_DIR/molde_shorts.json (every piece, original and altered, with its notches).
 
@@ -172,7 +173,8 @@ def add_hem(piece, d):
 def medida_do_tamanho(fs, body, linhas):
     """The measure that picks the size and gives the hip difference (fichas_ard.json medida_que_escolhe_o_tamanho):
     "hip", the glute girth (sheet v3), or "maior_volta_com_folga" (Rafael 2026-12-08), the largest trunk girth from
-    the band seam down (medir_linhas_shorts.py) plus the clearance round it. Returns (cm, label, depth under the band
+    the band seam down to the hip (medir_linhas_shorts.py; sheet v5, down to where the legs part in v4) plus the
+    clearance round it. Returns (cm, label, depth under the band
     seam or None)."""
     rule = fs.get("medida_que_escolhe_o_tamanho", "hip")
     if rule == "hip":
@@ -182,7 +184,8 @@ def medida_do_tamanho(fs, body, linhas):
     if linhas is None:
         raise SystemExit("the size rule maior_volta_com_folga needs --linhas (medir_linhas_shorts.py's NAME_linhas_shorts.json)")
     folga = 2 * math.pi * fs["vestir"]["folga_pele_mm"] / 10.0
-    return (linhas["maior_volta_cm"] + folga, "maior volta %.1f + folga da pele %.1f" % (linhas["maior_volta_cm"], folga),
+    ate = " até o quadril" if linhas.get("maior_volta_ate") == "quadril" else ""
+    return (linhas["maior_volta_cm"] + folga, "maior volta%s %.1f + folga da pele %.1f" % (ate, linhas["maior_volta_cm"], folga),
             linhas["maior_volta_abaixo_da_costura_do_cos_cm"])
 
 
@@ -281,7 +284,7 @@ def run(shorts_zip, medidas, linha, quadril, cos_abaixo, barra, amarracao, taman
             for k, v in check.items() if isinstance(v, list) for a, b in [v]}
     return {"personagem": medidas["personagem"], "justa": tight, "folgas": ease, "conferencia_costuras": seam_rows,
             "conferencia_piques": notch_rows, "linha_do_quadril_cm_abaixo_da_cintura": quadril["linha_do_quadril"]["abaixo_da_cintura_cm"],
-            "tamanho": size, "corpo": body, "linha": row, "log": log, "original": orig, "ajustado": sh, "dobra_da_barra": fold,
+            "maior_volta_ate": (linhas or {}).get("maior_volta_ate"), "tamanho": size, "corpo": body, "linha": row, "log": log, "original": orig, "ajustado": sh, "dobra_da_barra": fold,
             "piques_ajustado": notch_pts, "piques_original": notch_orig, "piques_cos": band_marks, "costuras": seams,
             "cos": band_cut, "elastico": elastic, "ribana": rib, "franzido": gather, "amarracao": tie,
             "conferencia": check, "comprimento_lateral_pronto": side_len, "entreperna_pronta": inseam_len,
@@ -559,7 +562,7 @@ def write_html(r, path):
             ("Boca da perna × coxa", "boca_da_perna_coxa")]
     if "maior_volta_com_folga" in c:
         rows.insert(4, ("Maior volta + folga da pele (escolhe o tamanho)", "maior_volta_com_folga"))
-    versao = "v4" if "maior_volta_com_folga" in c else "v3"
+    versao = ("v5" if r.get("maior_volta_ate") == "quadril" else "v4") if "maior_volta_com_folga" in c else "v3"
     FLAG = {"erro": '<b style="color:#c00">ERRO: folga abaixo de 1 mm</b>', "aviso": '<b style="color:#c60">aviso: folga abaixo de 1 cm</b>', "": "ok"}
     table = "".join("<tr><td>%s</td><td>%.1f</td><td>%.1f</td><td>%+.1f</td><td>%s</td></tr>" % (n, c[k][0], c[k][1], r["folgas"][k][0], FLAG[r["folgas"][k][1]])
                     for n, k in rows)
