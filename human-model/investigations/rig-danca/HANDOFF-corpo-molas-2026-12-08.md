@@ -30,7 +30,7 @@ portable 5.2.2 on G: with MPFB; paths given to it must be under `/mnt/g`, and it
 ## Git
 
 - **Branches:** the chain `1-ossos-de-torcao` → `tasks` → `limites-torcao` → `epics` → `corpo-molas` → `features` holds
-  everything, the spread included, merged `--no-ff` and pushed (`features` at `d5a6766`). `dev` does not have it yet.
+  everything, the spread included, merged `--no-ff` and pushed. `dev` does not have it yet.
 - **Worktrees:** `~/workspace/mocap-studio-torcao` (`1-ossos-de-torcao`) and `~/workspace/mocap-studio-fix100` (the
   fix). The main clone `~/workspace/mocap-studio` is used by another session (roupas-parametricas, controles-animador)
   with `dev` checked out: do not switch branches there. That session committed part of task 1 (rig_body.py,
