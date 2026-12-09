@@ -6,13 +6,16 @@ Run it again after editing the controls' keys. Each HM_rig bone copies its `ORG-
 the rest pose: Rigify's ORG bones are the metarig's), every frame is read back in the bone's own space, the constraints are
 removed and the result keyed: rotation for every bone, location for the bones that move. Old keys on HM_rig are replaced.
 The twist bones (../pose-capture/ossos_torcao.py) are not baked: they keep their constraint, which reads only HM_rig's
-own keyed bones, so the output stays a plain keyed rig with no link to HM_controles.
+own keyed bones, so the output stays a plain keyed rig with no link to HM_controles. Each frame's hand and foot twist
+past ossos_torcao.LOCKS is moved into the forearm and shin (ossos_torcao.lock_twist) before keying.
 drive_controls.py calls bake() itself.
 """
-import sys
+import os, sys
 import bpy
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "pose-capture"))
+import ossos_torcao as ot
 
-TWIST_CONSTRAINT = "torcao"  # = ossos_torcao.TWIST_CONSTRAINT
+TWIST_CONSTRAINT = ot.TWIST_CONSTRAINT
 
 
 def bake(ctl, rig, first, last):
@@ -33,6 +36,9 @@ def bake(ctl, rig, first, last):
     for n in names:
         pb = rig.pose.bones[n]
         pb.constraints.remove(pb.constraints["bake_controles"])
+    rest = {b.name: b.matrix_local.copy() for b in rig.data.bones}
+    for mats in frames.values():
+        ot.lock_twist(rest, mats)
     moving = {n for n in names if any(frames[f][n].to_translation().length > 1e-6 for f in frames)}
     prev = {}
     for f, mats in sorted(frames.items()):
