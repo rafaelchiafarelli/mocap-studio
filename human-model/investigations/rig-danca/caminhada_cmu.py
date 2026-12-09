@@ -16,7 +16,9 @@ rig bone, after turning that bone from MPFB's rest onto the source's zero-pose d
 The root moves by the source hips scaled by leg length; the height is set so the planted foot meets the floor.
 Shoulders (clavicles) and fingers stay at rest against their parents; the arms take only the direction
 of upper arm and forearm (their twist stays MPFB's), and the hand lies in line with the forearm (MPFB's rest wrist
-is bent back: the fingers pointed forwards). Writes OUT.blend and OUT.json (frames, slide of the planted foot, floor contact)."""
+is bent back: the fingers pointed forwards). Anatomical limits (corpo-molas task 2, limites.py): every frame, shoulder
+and hip, then wrist and ankle, are turned back onto their limits with everything below them, before the frame is keyed.
+Writes OUT.blend and OUT.json (frames, slide of the planted foot, floor contact, `limites` per joint)."""
 import json, math, os, sys
 import bpy
 import numpy as np
@@ -132,6 +134,8 @@ scn = bpy.context.scene
 # DEF-<segment>.<side>.001 get their twist bones (../pose-capture/ossos_torcao.py, corpo-molas task 1).
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(sys.argv[sys.argv.index("--python") + 1])), "..", "pose-capture"))
 import ossos_torcao as ot
+sys.path.insert(0, os.path.dirname(os.path.abspath(sys.argv[sys.argv.index("--python") + 1])))
+import limites as LM
 twist_bones = ot.add_twist_bones(rig)
 merged = ot.merge_eye_weights(body, rig)
 DQ = "--sem-dq" not in argv
@@ -252,9 +256,31 @@ scn.frame_start, scn.frame_end = 1, frames[-1][0]
 for pb in rig.pose.bones:
     pb.rotation_mode = "QUATERNION"
 last_q = {}
+LIM_SPEC = LM.rig_spec(rest, LM.load())
+below_of = {b.name: [c.name for c in b.children_recursive] for b in bones}
+limit_log = {f"{j}.{s}": [] for j in LM.RIG_JOINTS for s in "LR"}
+
+
+def limited(M, fr):
+    """Each joint past its limit turned back onto it, with every bone below it (an FK chain)."""
+    for j in ("ombro", "quadril", "punho", "tornozelo"):
+        for s in "LR":
+            sp = LIM_SPEC[s][j]
+            C, piv, so, to = LM.correction(sp, M)
+            if so <= 1e-6 and to <= 1e-6:
+                continue
+            limit_log[f"{j}.{s}"].append((fr, so, to))
+            T4 = np.eye(4)
+            T4[:3, :3] = C
+            T4[:3, 3] = piv - C @ piv
+            for n in [sp["bone"]] + below_of[sp["bone"]]:
+                M[n] = T4 @ M[n]
+    return M
+
+
 for fr, w, ts in frames:
     f = min(int(round(ts / frame_time)), len(data) - 1)
-    B = basis_of(pose_mats(f, z_off))
+    B = basis_of(limited(pose_mats(f, z_off), fr))
     spread = {n: Matrix(B[n].tolist()) for d, (g, _, _) in ot.SPREAD.items() for n in (d + ".L", d + ".R", g + ".L", g + ".R")}
     ot.spread_twist({b.name: b.matrix_local.copy() for b in bones}, spread)   # hand and foot turn along forearm and shin
     B.update({n: np.array(m) for n, m in spread.items()})
@@ -320,6 +346,8 @@ info["planted_foot_slide_m_s"] = {"median": round(float(np.median(slides)), 3) i
 info["lowest_foot_point_vs_rest_mm"] = {"min": round(min(below) * 1000, 1), "median": round(float(np.median(below)) * 1000, 1)}
 root_end = rig.matrix_world @ rig.pose.bones["spine"].head
 info["hips_lifted_off_floor_max_mm"] = info_lift_mm
+info["limites"] = {k: {"frames_turned_back": len(v), "asked_past_swing_deg_max": round(max((x[1] for x in v), default=0.0), 1),
+                       "asked_past_twist_deg_max": round(max((x[2] for x in v), default=0.0), 1)} for k, v in limit_log.items()}
 info["distance_walked_m"] = round((root_end.xy - Vector(root_rest[:2])).length, 2)
 scn.frame_set(1)
 bpy.ops.wm.save_as_mainfile(filepath=OUT)

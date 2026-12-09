@@ -10,19 +10,29 @@ baked from it. Settings on the controls:
 - knee and elbow bend one way only, about the bone's own X axis, from LIMIT_HYPER_DEG past straight to LIMIT_FLEX_DEG
   (IK limits on the IK chain's lower bone; Rigify already locks its Y and Z);
 - the chest turns on the hips at most CHEST_LIMIT_DEG about each world axis (a Limit Rotation on the chest control).
-Limits are by eye, from textbook ranges (knee flexion ~140, elbow ~145; thoracolumbar flexion ~40, side bend ~30, rotation ~45).
+Since corpo-molas task 2 the numbers come from limites.json (elbow 145, knee 135; chest on the hips 35 forward, 25 back, 30 to
+the side, 45 turning), and the FK controls get Limit Rotation constraints for animating by hand: upper arm and thigh (the
+swing box around MPFB's rest, which already stands 40-odd degrees into abduction, so each range is counted from what the rest
+already uses), hand and foot (from rest), neck and head (half the neck's range each). These are boxes of Euler angles on the
+control's own axes, the anatomical axis matched to the nearest local one: an approximation of limites.py's cone, which the
+captured motion goes through (drive_controls.py).
 """
-import json, math, sys
+import json, math, os, sys
 import addon_utils
 import bpy
-from mathutils import Quaternion
+import numpy as np
+from mathutils import Quaternion, Vector
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(sys.argv[sys.argv.index("--python") + 1])))
+import limites as LM
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 out, report_path = argv[0], argv[1]
 
-LIMIT_FLEX_DEG = {"shin": 140.0, "forearm": 145.0}
-LIMIT_HYPER_DEG = 5.0
-CHEST_LIMIT_DEG = {"x": 35.0, "y": 30.0, "z": 45.0}  # about world X (forward/back bend), Y (side bend), Z (turn)
+LIM = LM.load()
+LIMIT_FLEX_DEG = {"shin": float(LIM["joelho"]["flexao"]), "forearm": float(LIM["cotovelo"]["flexao"])}
+LIMIT_HYPER_DEG = float(LIM["joelho"]["hiperextensao"])
+TR, NK = LIM["tronco"], LIM["pescoco"]
 
 addon_utils.enable("rigify", default_set=True)
 meta, body = bpy.data.objects["HM_rig"], bpy.data.objects["HM_body"]
@@ -64,21 +74,56 @@ for s in "LR":
         pb.ik_min_x, pb.ik_max_x = math.radians(lo), math.radians(hi)
         report["limits"][name] = {"from_rest_deg": [round(lo, 1), round(hi, 1)], "rest_bend_deg": round(rest_bend, 1)}
 
-# chest on the hips: its local axes matched to the world's at rest
-chest = P["chest"]
-m = B["chest"].matrix_local.to_3x3()
-lim = chest.constraints.new("LIMIT_ROTATION")
-lim.name = "limite_anatomico"
-lim.owner_space = "LOCAL"
-lim.use_transform_limit = True
-for i, axis in enumerate("xyz"):
-    col = m.col[i]
-    world_axis = "xyz"[max(range(3), key=lambda k: abs(col[k]))]
-    a = math.radians(CHEST_LIMIT_DEG[world_axis])
-    setattr(lim, f"use_limit_{axis}", True)
-    setattr(lim, f"min_{axis}", -a)
-    setattr(lim, f"max_{axis}", a)
-    report["limits"][f"chest local {axis} (world {world_axis})"] = CHEST_LIMIT_DEG[world_axis]
+
+
+def limit_local(pb, ranges, name="limite_anatomico"):
+    """A Limit Rotation in the bone's local space: each (axis in the body's axes, low, high) is a range of turning about
+    +axis, in degrees from rest, put on the local axis nearest to it (its sign flips the range)."""
+    m = pb.bone.matrix_local.to_3x3()
+    lim = pb.constraints.new("LIMIT_ROTATION")
+    lim.name, lim.owner_space, lim.use_transform_limit = name, "LOCAL", True
+    used = {}
+    for axis, lo, hi in ranges:
+        axis = Vector(axis).normalized()
+        dots = [m.col[i].dot(axis) for i in range(3)]
+        i = max(range(3), key=lambda k: abs(dots[k]))
+        a, b = (lo, hi) if dots[i] > 0 else (-hi, -lo)
+        c = "xyz"[i]
+        setattr(lim, f"use_limit_{c}", True)
+        setattr(lim, f"min_{c}", math.radians(a))
+        setattr(lim, f"max_{c}", math.radians(b))
+        used[c] = [round(a, 1), round(b, 1)]
+    return used
+
+
+X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)  # the body's left, back, up; turning about +X bends forward
+report["limits"]["chest"] = limit_local(P["chest"], [(X, -TR["extensao"], TR["flexao"]), (Y, -TR["inclinacao"], TR["inclinacao"]),
+                                                     (Z, -TR["rotacao"], TR["rotacao"])])
+for n in ("neck", "head"):
+    if n in P:
+        h = 0.5
+        report["limits"][n] = limit_local(P[n], [(X, -NK["extensao"] * h, NK["flexao"] * h),
+                                                 (Y, -NK["inclinacao"] * h, NK["inclinacao"] * h),
+                                                 (Z, -NK["rotacao"] * h, NK["rotacao"] * h)])
+
+# FK limbs: the joints of limites.py, read at rest (shoulder and hip stand partly abducted there)
+rest_np = {b.name: np.array(b.matrix_local) for b in B}
+SPEC = LM.rig_spec(rest_np, LIM, prefix="ORG-")
+FK = {"ombro": "upper_arm_fk", "quadril": "thigh_fk", "punho": "hand_fk", "tornozelo": "foot_fk"}
+NAMES = {"ombro": ("flexao", "extensao", "abducao", "aducao", "rotacao_externa", "rotacao_interna"),
+         "quadril": ("flexao", "extensao", "abducao", "aducao", "rotacao_externa", "rotacao_interna"),
+         "punho": ("flexao", "extensao", "radial", "ulnar", "supinacao", "pronacao"),
+         "tornozelo": ("dorsiflexao", "plantiflexao", "inversao", "eversao", "rotacao_externa", "rotacao_interna")}
+for s in "LR":
+    for j, ctl_name in FK.items():
+        sp = SPEC[s][j]
+        jt = sp["joint"]
+        (ru, rv), rt = jt.measure(LM.joint_rotation(sp, rest_np)[0])
+        v = [LIM[j][k] for k in NAMES[j]]
+        tw_lo, tw_hi = (-v[5], v[4]) if jt.twist_sign > 0 else (-v[4], v[5])
+        report["limits"][f"{ctl_name}.{s}"] = limit_local(P[f"{ctl_name}.{s}"], [
+            (jt.axes[0], -v[1] - ru, v[0] - ru), (jt.axes[1], -v[3] - rv, v[2] - rv), (jt.a, tw_lo - rt, tw_hi - rt)])
+        report["limits"][f"{ctl_name}.{s}"]["rest_reads_deg"] = [round(ru, 1), round(rv, 1), round(rt, 1)]
 
 meta.hide_set(True)
 meta.hide_render = True
