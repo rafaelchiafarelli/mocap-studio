@@ -16,6 +16,13 @@ swing box around MPFB's rest, which already stands 40-odd degrees into abduction
 already uses), hand and foot (from rest), neck and head (half the neck's range each). These are boxes of Euler angles on the
 control's own axes, the anatomical axis matched to the nearest local one: an approximation of limites.py's cone, which the
 captured motion goes through (drive_controls.py).
+Hands (corpo-molas task 3): each hand gets a control bone `mao.<side>` (child of the hand, just past its tip) with seven
+properties, 0 to 1: the curl of each finger (MCP, PIP and DIP, DIP at 2/3 of PIP; each joint's range counted from the
+straight finger, so less MPFB's rest bend), the spread, the thumb across the palm and
+the thumb's curl. Drivers turn the Rigify finger controls (f_*.01-03, thumb.01-03) from them, within limites.json; no
+springs, no pendulum (Rafael, 2026-12-07). They start at maos_poses.json's 'relaxada'. Each finger curls towards the palm:
+about the local axis nearest finger x palm, the palm taken from the thumb's side (limites.rig_spec), and checked against the
+body evaluated at rest (the hand's skin bulges to the palm side of the knuckles' plane): `maos` in the report.
 """
 import json, math, os, sys
 import addon_utils
@@ -124,6 +131,138 @@ for s in "LR":
         report["limits"][f"{ctl_name}.{s}"] = limit_local(P[f"{ctl_name}.{s}"], [
             (jt.axes[0], -v[1] - ru, v[0] - ru), (jt.axes[1], -v[3] - rv, v[2] - rv), (jt.a, tw_lo - rt, tw_hi - rt)])
         report["limits"][f"{ctl_name}.{s}"]["rest_reads_deg"] = [round(ru, 1), round(rv, 1), round(rt, 1)]
+
+# ---------------------------------------------------------------- hands driven by a few controls (task 3)
+POSES = json.load(open(os.path.join(LM.HERE, "maos_poses.json")))
+DED, POL = LIM["dedos"], LIM["polegar"]
+FINGERS = {"indicador": ("f_index", 1.0), "medio": ("f_middle", 0.0), "anelar": ("f_ring", -0.5), "minimo": ("f_pinky", -1.0)}
+PROPS = ("indicador", "medio", "anelar", "minimo", "afastamento", "polegar_atravessa", "polegar_dobra")
+report["maos"] = {}
+bpy.context.view_layer.objects.active = ctl
+for o in bpy.context.selected_objects:
+    o.select_set(False)
+ctl.select_set(True)
+bpy.ops.object.mode_set(mode="EDIT")
+for s in "LR":
+    eb = ctl.data.edit_bones
+    h = eb[f"ORG-hand.{s}"]
+    b = eb.new(f"mao.{s}")
+    b.head = h.tail + (h.tail - h.head) * 0.2
+    b.tail = b.head + (h.tail - h.head).normalized() * 0.04
+    b.parent = eb[f"ORG-hand.{s}"]
+    b.use_deform = False
+bpy.ops.object.mode_set(mode="POSE")
+P, B = ctl.pose.bones, ctl.data.bones
+
+
+def palm_of(s):
+    """The palm normal and the radial side, from limites.rig_spec (thumb side, a quarter turn about the hand)."""
+    R = rest_np[f"ORG-hand.{s}"]
+    a = LM._unit(R[:3, 1])
+    th = rest_np[f"ORG-thumb.01.{s}"][:3, 3] - R[:3, 3]
+    rad = LM._unit(th - np.dot(th, a) * a)
+    return (np.cross(a, rad) if s == "L" else np.cross(rad, a)), rad
+
+
+def local_axis(bone, axis):
+    """The local axis (index, sign) nearest a direction in the body's axes."""
+    m = B[bone].matrix_local.to_3x3()
+    d = [m.col[i].dot(Vector(axis)) for i in range(3)]
+    i = max(range(3), key=lambda k: abs(d[k]))
+    return i, (1.0 if d[i] > 0 else -1.0)
+
+
+def rest_bend(seg):
+    """The angle (degrees) a finger bone already makes with its ORG parent at rest: MPFB's fingers rest slightly bent, and a
+    limit counts from the straight finger (as the elbow's)."""
+    b = B[f"ORG-{seg}"]
+    pa = b.parent
+    v = lambda x: x.tail_local - x.head_local
+    return math.degrees(v(b).angle(v(pa))) if pa else 0.0
+
+
+def drive(bone, index, expr, var_bone, prop):
+    pb = P[bone]
+    pb.rotation_mode = "XYZ"
+    fc = pb.driver_add("rotation_euler", index)
+    drv = fc.driver
+    drv.type = "SCRIPTED"
+    for v in list(drv.variables):
+        drv.variables.remove(v)
+    v = drv.variables.new()
+    v.name, v.type = "c", "SINGLE_PROP"
+    v.targets[0].id = ctl
+    v.targets[0].data_path = f'pose.bones["{var_bone}"]["{prop}"]'
+    drv.expression = expr
+
+
+def palm_side_of_skin(s, palm):
+    """The check: the hand's skin (MPFB vertices weighted over 0.5 to the hand and palm bones, evaluated at rest) lies more
+    to the palm side of the knuckles' plane than to the back: the palm's pads."""
+    dg = bpy.context.evaluated_depsgraph_get()
+    ev = body.evaluated_get(dg)
+    me = ev.to_mesh()
+    names = {f"{p}{n}.{s}" for p in ("", "DEF-") for n in ("hand", "palm.01", "palm.02", "palm.03", "palm.04")}
+    groups = {g.index for g in body.vertex_groups if g.name in names}
+    pts = [me.vertices[v.index].co.copy() for v in body.data.vertices[:13380]
+           if any(g.group in groups and g.weight > 0.5 for g in v.groups)]
+    ev.to_mesh_clear()
+    o = Vector(rest_np[f"ORG-hand.{s}"][:3, 3])
+    plane = [Vector(rest_np[f"ORG-f_{f}.01.{s}"][:3, 3]) for f in ("index", "pinky")]
+    centre = (o + plane[0] + plane[1]) / 3
+    n = Vector(palm).normalized()
+    d = [(p - centre).dot(n) for p in pts]
+    if not d:
+        return None
+    return {"points": len(d), "palm_side_mm": round(max(d) * 1000, 1), "back_side_mm": round(-min(d) * 1000, 1),
+            "palm_is_the_thicker_side": max(d) > -min(d)}
+
+
+for s in "LR":
+    palm, rad = palm_of(s)
+    ctrl = P[f"mao.{s}"]
+    for k in PROPS:
+        ctrl[k] = float(POSES["relaxada"][k])
+        ui = ctrl.id_properties_ui(k)
+        ui.update(min=0.0, max=1.0, soft_min=0.0, soft_max=1.0)
+    hand_rep = {"palm": [round(float(x), 3) for x in palm], "skin_check": palm_side_of_skin(s, palm), "bones": {}}
+    for prop, (base, spread_share) in FINGERS.items():
+        segs = [f"{base}.0{i}.{s}" for i in (1, 2, 3)]
+        for i, seg in enumerate(segs):
+            org = rest_np[f"ORG-{seg}"]
+            k_curl = np.cross(LM._unit(org[:3, 1]), LM._unit(palm))
+            ax, sg = local_axis(seg, k_curl)
+            rng = max(0.0, [DED["mcp"][1], DED["pip"][1], min(DED["dip"][1], DED["pip"][1] * DED["dip_de_pip"])][i] - rest_bend(seg))
+            expr = f"c*{math.radians(rng) * sg:.6f}"
+            drive(seg, ax, expr, f"mao.{s}", prop)
+            hand_rep["bones"][seg] = {"curl_axis": "xyz"[ax], "sign": sg, "deg_at_1": round(rng, 1),
+                                      "rest_bend_deg": round(rest_bend(seg), 1)}
+        if spread_share:
+            org = rest_np[f"ORG-{segs[0]}"]
+            k_sp = np.cross(LM._unit(org[:3, 1]), rad)  # turning about it moves the finger towards the thumb side
+            ax, sg = local_axis(segs[0], k_sp)
+            curl_ax = hand_rep["bones"][segs[0]]["curl_axis"]
+            if "xyz"[ax] != curl_ax:
+                drive(segs[0], ax, f"c*{math.radians(DED['afastamento'] * spread_share) * sg:.6f}", f"mao.{s}", "afastamento")
+                hand_rep["bones"][segs[0]]["spread_axis"] = "xyz"[ax]
+    # thumb: across the palm at the CMC, curl at MCP and IP. The thumb's nail faces sideways, so it does not bend towards the
+    # palm's normal but towards the palm's middle (first try, bent along the normal: the MCP bent backwards, -6 degrees)
+    mid = np.mean([rest_np[f"ORG-palm.0{i}.{s}"][:3, 3] for i in (2, 3)], axis=0) + LM._unit(palm) * 0.02
+    for i, key_ in ((1, "cmc_atravessa"), (2, "mcp"), (3, "ip")):
+        seg = f"thumb.0{i}.{s}"
+        org = rest_np[f"ORG-{seg}"]
+        to_mid = mid - org[:3, 3]
+        ax, sg = local_axis(seg, np.cross(LM._unit(org[:3, 1]), LM._unit(to_mid)))
+        if i == 1:
+            drive(seg, ax, f"c*{math.radians(POL[key_][1]) * sg:.6f}", f"mao.{s}", "polegar_atravessa")
+            hand_rep["bones"][seg] = {"across_axis": "xyz"[ax], "sign": sg, "deg_at_1": POL[key_][1]}
+            continue
+        rng = max(0.0, POL[key_][1] - rest_bend(seg))
+        drive(seg, ax, f"c*{math.radians(rng) * sg:.6f}", f"mao.{s}", "polegar_dobra")
+        hand_rep["bones"][seg] = {"curl_axis": "xyz"[ax], "sign": sg, "deg_at_1": round(rng, 1),
+                                  "rest_bend_deg": round(rest_bend(seg), 1)}
+    report["maos"][s] = hand_rep
+bpy.ops.object.mode_set(mode="OBJECT")
 
 meta.hide_set(True)
 meta.hide_render = True

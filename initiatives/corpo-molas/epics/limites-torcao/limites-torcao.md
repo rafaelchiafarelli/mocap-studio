@@ -5,6 +5,6 @@
 **Tasks, in order:**
 1. [1-ossos-de-torcao-done](tasks/1-ossos-de-torcao-done.md)
 2. [2-limites-das-juntas-done](tasks/2-limites-das-juntas-done.md)
-3. [3-maos-controladas](tasks/3-maos-controladas.md)
+3. [3-maos-controladas-done](tasks/3-maos-controladas-done.md)
 
 **Gate:** Rafael's verdict on Cibele and Carla, dance and CMU walk, with a report of how often each limit held the motion.
