@@ -133,7 +133,7 @@ Still archived at tag `arquivo/modelo-humano-2026-12-07`: the pendulum hands and
 - **v1 hid the skin under the bodice; Rafael rejected that** (2026-11-15). It works for one dress only, and he wants cloth the skin never crosses. In v2 the bodice is cloth, a soft goal (0.3) colliding with the skin, held hard only on the straps.
   - **Why v1 hid it:** v1's bodice was held fully to the rig a few mm from the skin, and both moved with the same rig. Breasts and nipples showed through, and the dress's Subsurf pulled it in on peaks.
 - **Blender's cloth cache lived only in memory.** The saved file, opened on a dance frame, showed the skirt as a sheet metres wide, or nothing. The result is now written as a `.pc2` and played by Mesh Cache, its path set relative after saving: `dress_dance.py`, search `pc2`.
-- **v1's full run** (`05_vestido_danca.json`): about 40 s for the whole simulation. Over the 41 frames measured, the skirt is inside the skin in 10, at most 14 vertices and 13.6 mm deep. Its spread stays 0.44 to 0.61 m, so it never blew up.
+- **v1's full run** (`05_vestido_danca.json`): about 40 s for the whole simulation. Over the 41 frames measured, the skirt is inside the skin in 10, at most 14 vertices and 13.6 mm deep. Its spread stays 0.44 to 0.61 m, so it never blew up. That was the long Sundress. The short one (the default since 2026-11-15) takes 22–30 min per run, about 95% of `monta.sh`: bug `initiatives/bugs/epics/human-model/tasks/28-dress-simulation-slow.md`.
 - **The garments' fit:**
   - The long Sundress (3,250 vertices, 3,152 faces) fits Rafael's woman with 70 vertices inside the skin, up to 22.5 mm deep (pushed out).
   - The short one (5,158 vertices) fits `2nd_test_female` with 28, up to 11.1 mm.
