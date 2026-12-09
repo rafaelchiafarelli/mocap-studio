@@ -59,6 +59,8 @@
 
 - **Twist bones with the spread, measured** (2026-12-08, `review\2026-12-08\corpo_molas_torcao_espalhada\`; the numbers are in `LEIA.txt` there and in each `rig_report.json`).
   - **Carla, left side, hand turned ±90°:** the forearm takes 22.5° and the hand 67.5° against it. The wrist comes out at 0.97/0.96 (0.99/0.98 with Preserve Volume), against 0.55/0.52 merged. The elbow comes out at 1.05/0.96 (1.07/0.97 with DQ).
+  - **Cibele, same:** wrist 0.97/0.95 (1.00/0.98 with DQ) against 0.55/0.49 merged; elbow 1.02/0.97 (1.04/0.98 with DQ).
+  - **In the dance:** the right hand turns up to ~96° in all: forearm 24°, its twist bone ~72°, the hand 96°. The left foot turns ~38°, spread along the shin. Every dance ends its hand rounds with 1-6 frames at the 5 mm yield. In the CMU walk the arms take no twist, and the foot ~17°.
   - **Foot turned ±45°:** the ankle comes out at 0.99-1.00 and the knee at 0.99-1.00.
   - **The lock it replaced** (review `corpo_molas\`, same day) gave the wrist 1.00 but put the whole twist under the elbow: Carla's elbow came out at 1.24 with DQ, with a crease.
 - **MPFB's `rigify.human` gives the body two Armature modifiers:** `Armature`, the whole body without Preserve Volume, and `Armature PV`, a multi-modifier that blends Preserve Volume in through group `mhmask-preserve-volume`. On Carla that group holds 2,880 vertices, all on the fingers and palms. `--dq` changes only the first: `ossos_torcao.main_armature_modifier`.

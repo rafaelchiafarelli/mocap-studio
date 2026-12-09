@@ -47,63 +47,9 @@ portable 5.2.2 on G: with MPFB; paths given to it must be under `/mnt/g`, and it
 - **`review\2026-12-08\corpo_molas\`:** the same with the lock it replaced (the elbow creased).
 - **Hands** in every dance: 1-6 frames left at the 5 mm yield, as on 11-15.
 
-**State when this was written (2026-12-08 21:40):** the spread is committed and pushed on `1-ossos-de-torcao`. The run
-into `corpo_molas_torcao_espalhada\` was still going, so the chain was merged up to `features` with the lock version
-only. If the session that started the run is gone, do the following:
+**Done (2026-12-08 21:50):** the run ended and was checked: hands fine, sections and LEIA.txt written, the chain merged up to `features` and pushed.
 
-1. Check that `corpo_molas_tudo.blend` exists and that no `*.log` there has a Traceback. If something is missing, rerun
-   only that part under a new name. This is the script, run from the worktree (it was in a scratchpad):
-
-```sh
-#!/bin/sh
-# the rest of the 12-08 runs without the dress (Rafael, option A), with the twist spread: monta.sh's steps 00-03, the walks, one review file
-set -e
-cd /home/rafael/workspace/mocap-studio-torcao
-H=human-model; PC=$H/investigations/pose-capture; RD=$H/investigations/rig-danca
-R=/mnt/g/mocap-studio-downloads/review/2026-12-08/corpo_molas_torcao_espalhada
-CAR=/mnt/g/mocap-studio-downloads/review/2026-11-15/corpo_novo/2nd_test_female.blend
-CAP=/mnt/g/mocap-studio-downloads/review/2026-11-14/pose_capture/15_chao_e_contatos/contatos.npz
-BVH=/mnt/g/mocap-studio-downloads/models/cmu_mocap/16_16.bvh
-bat() { n=$(basename "$1" .blend); d=$(dirname "$1"); printf '@echo off\r\nstart "" "G:\\mocap-studio-downloads\\apps\\blender\\5.2.2\\blender-5.2.2-windows-x64\\blender.exe" "%%~dp0%s.blend"\r\n' "$n" > "$d/abrir_$n.bat"; }
-mkdir -p $R
-CIB=/mnt/g/mocap-studio-downloads/review/2026-12-07/corpo_molas/cibele_sem_rig.blend
-for body in cibele carla; do [ $body = cibele ] && BB=$CIB || BB=$CAR
-for dq in sem com; do
-  O=$R/danca_${body}_${dq}_dq; mkdir -p $O/00_verificacao_rig
-  F=""; [ $dq = com ] && F=--dq
-  echo "== $O $(date +%T)"
-  python3 $H/blender_run.py --blend $BB $PC/rig_body.py $O/00_corpo_com_rig.blend $O/00_verificacao_rig $F > $O/00_rig_body.log 2>&1
-  python3 $H/blender_run.py --blend $O/00_corpo_com_rig.blend $RD/rig_controls.py $O/01_rig_controles.blend $O/01_rig_controles.json > $O/01.log 2>&1
-  python3 $H/blender_run.py --blend $O/01_rig_controles.blend $RD/drive_controls.py $CAP $O/02_movimento_controles.blend $O/02_movimento_controles.json > $O/02.log 2>&1
-  python3 $H/blender_run.py --blend $O/02_movimento_controles.blend $RD/breast_spring.py $O/03_seios_mola.blend $O/03_seios_mola.json $RD/seios.json > $O/03.log 2>&1
-done; done
-for d in $R/danca_*; do for f in $d/*.blend; do bat $f; done; done
-for body in cibele carla; do for dq in sem com; do
-  F=""; [ $dq = com ] && F=--dq
-  C=""; [ $body = carla ] && C="--corpo $CAR"
-  W=$R/caminhada_${body}_${dq}_dq.blend
-  echo "== $W $(date +%T)"
-  [ -f $W ] || python3 $H/blender_run.py $RD/caminhada_cmu.py $BVH $W $C $F > ${W%.blend}.log 2>&1; bat $W
-done; done
-K=$R/poses_teste.blend
-python3 $H/blender_run.py $PC/comparar_torcao.py $K cibele $R/danca_cibele_sem_dq/00_corpo_com_rig.blend carla $R/danca_carla_sem_dq/00_corpo_com_rig.blend > $R/poses_teste.log 2>&1
-T=$R/corpo_molas_tudo.blend
-python3 $H/blender_run.py --blend $K $PC/juntar_revisao.py $T \
-  --cena danca cibele_sem_DQ $R/danca_cibele_sem_dq/03_seios_mola.blend cibele_com_DQ $R/danca_cibele_com_dq/03_seios_mola.blend carla_sem_DQ $R/danca_carla_sem_dq/03_seios_mola.blend carla_com_DQ $R/danca_carla_com_dq/03_seios_mola.blend \
-  --cena caminhada cibele_sem_DQ $R/caminhada_cibele_sem_dq.blend cibele_com_DQ $R/caminhada_cibele_com_dq.blend carla_sem_DQ $R/caminhada_carla_sem_dq.blend carla_com_DQ $R/caminhada_carla_com_dq.blend > $R/corpo_molas_tudo.log 2>&1
-bat $T; bat $K
-echo FIM $(date +%T)
-```
-
-2. **Hands:** in each `danca_*\02_movimento_controles.json`, `hands_against_body.rounds` should end at a few frames
-   at the 5 mm yield.
-3. **Sections:** read `sections` and `twist_after_spread_deg` in both bodies' `rig_report.json`. Write the 12-08 spread
-   `LEIA.txt` in pt-BR (the lock version's `corpo_molas\LEIA.txt` is the model): what each file shows, the table, and
-   the open questions. Add a note at the top of `corpo_molas\LEIA.txt` that it is replaced by the spread.
-4. Put the numbers into `pose-capture/CLAUDE.md` ("Twist bones with the spread, measured"). Run the suite, commit,
-   merge up to `features` with `--no-ff`, push. Tell Rafael the path and wait for his verdict.
-
-**Left after that:** `dev` (see Git) and Rafael's verdict.
+**Left:** `dev` (see Git) and Rafael's verdict.
 
 ## Open questions for Rafael
 
