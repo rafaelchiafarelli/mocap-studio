@@ -16,9 +16,9 @@
 
 **Reopened (Rafael, 2026-12-08 night):** the open points, in his order: Carla's waist (task 5), the short inside leg's other way made the default (task 6), the back hem crumpling (task 7, the dressing only, never the pattern).
 5. [5-cintura-afunilada-done](tasks/5-cintura-afunilada-done.md): the hip difference tapered to the waist, sheet v6.
-6. `6-barra-sobe`: `entreperna_curta: barra_sobe`, the default.
+6. [6-barra-sobe-done](tasks/6-barra-sobe-done.md): `entreperna_curta: barra_sobe`, the default.
 7. `7-barra-traseira`: the back hem's crumpling near the thigh, fixed in the dressing.
 
 **Gate:** Rafael's verdict on the dressed `.blend` (both bodies). **Passed (2026-12-08):** "não está ruim ... está ok" on `shorts_no_corpo\v3_ficha_v5_inicio_enrolado`.
 
-**Status:** tasks 1-4 done (2026-12-08); tasks 5-7 added the same night.
+**Status:** tasks 1-6 done (2026-12-08); task 7 open.

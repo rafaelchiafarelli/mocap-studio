@@ -1,12 +1,17 @@
 """The ARD-031 shorts on a body at rest, sewn and laid on the body's lines, nothing simulated (Rafael 2026-12-08,
 roupas-parametricas vestir-no-repouso task 2).
 
-    ~/apps/garmentcode/venv/bin/python vestir_shorts_repouso.py LINHAS_DIR NAME MOLDE.json OUT_DIR [--folga-mm MM]
+    ~/apps/garmentcode/venv/bin/python vestir_shorts_repouso.py LINHAS_DIR NAME MOLDE.json OUT_DIR [--folga-mm MM] [--entreperna gancho_solto|barra_sobe]
 
 LINHAS_DIR is medir_linhas_shorts.py's output (NAME_linhas_shorts.json, NAME_corpo.npz); MOLDE.json is the sheet's
 (v5) molde_shorts.json for that body. The garment's `vestir` in fichas_ard.json gives the clearance off the skin (--folga-mm
 overrides it, to compare) and what
-happens when the inside leg is short (only "gancho_solto" is built: the crotch hangs loose).
+happens when the inside leg is short (--entreperna gancho_solto|barra_sobe overrides it, to compare):
+- "gancho_solto": the centre seams held on the centre lines by arc length; what they have past the crotch point hangs
+  loose, so the crotch drops and the hem stays level;
+- "barra_sobe" (the default, Rafael 2026-12-08): each centre seam held along its whole centre line, the seam's extra
+  length eased in evenly, so the crotch corner sits on the body's crotch point and the short inside leg pulls the hem
+  up toward the inseam.
 
 Steps (costura_shorts.py does the flat work and the solve):
 1. each altered piece finished (allowance off every sewn edge), its edges sampled: sewn edges in pairs with the same
@@ -14,7 +19,7 @@ Steps (costura_shorts.py does the flat work and the solve):
 2. each piece triangulated flat (~1 cm) and the seams welded into one mesh;
 3. held, the clearance off the skin: the six waist edges on the band seam ring, each half (centre front to centre
    back) in proportion to their lengths; the centre front and back seams on the centre lines by arc length down to
-   the crotch point, the rest loose. The strips are not held (Rafael 2026-12-08): they land where the pattern's
+   the crotch point (gancho_solto) or along the whole line (barra_sobe), the rest loose. The strips are not held (Rafael 2026-12-08): they land where the pattern's
    balance puts them;
 4. the wrapped start: each side's flat rows (front, strip, back), at their depth under the waist edge, wrapped round
    that side's half of the body section where the side line reaches that depth (trunk: centre front to centre
@@ -38,8 +43,9 @@ import linhas_corpo as LC
 LINHAS, NAME, MOLDE, OUT = sys.argv[1:5]
 FICHA = json.load(open(os.path.join(HERE, "fichas_ard.json"), encoding="utf-8"))["shorts_ARD031"]
 CFG = FICHA["vestir"]
-if CFG["entreperna_curta"] != "gancho_solto":
-    raise SystemExit("entreperna_curta = %r is not built yet (only gancho_solto)" % CFG["entreperna_curta"])
+ENTREPERNA = sys.argv[sys.argv.index("--entreperna") + 1] if "--entreperna" in sys.argv else CFG["entreperna_curta"]
+if ENTREPERNA not in ("gancho_solto", "barra_sobe"):
+    raise SystemExit("entreperna_curta = %r is not built (gancho_solto or barra_sobe)" % ENTREPERNA)
 FOLGA_MM = float(sys.argv[sys.argv.index("--folga-mm") + 1]) if "--folga-mm" in sys.argv else CFG["folga_pele_mm"]
 CLEAR = FOLGA_MM / 1000.0
 MARGEM = FICHA["margem_de_costura_cm"]
@@ -245,11 +251,12 @@ for k, linha_nome in (("Dianteiro_L", "centro_frente"), ("Traseiro_L", "centro_c
     Lc = s[-1]
     ns = names[k]
     desde_cintura = s if ns[ns.index("crotch") - 1] == "waist" else Lc - s    # Dianteiro runs waist -> crotch
-    for i, d in enumerate(desde_cintura):
-        if d <= Ll:
-            hold(k, local(k, "crotch", i), C.no_arco(linha, d / 100.0))
+    for i, d in C.centro_preso(desde_cintura, Lc, Ll, ENTREPERNA):
+        hold(k, local(k, "crotch", i), C.no_arco(linha, d / 100.0))
+    escala = min(1.0, Ll / Lc) if ENTREPERNA == "barra_sobe" else 1.0
     solto[linha_nome] = {"costura_pronta_cm": round(Lc, 2), "linha_no_corpo_cm": round(Ll, 2),
-                         "solta_cm": round(max(0.0, Lc - Ll), 2)}
+                         "solta_cm": round(max(0.0, Lc * escala - Ll), 2),
+                         "franzida_cm": round(Lc * (1 - escala), 2)}
 
 # ---------------------------------------------------------------- 4. placed, then as-rigid-as-possible
 
@@ -467,7 +474,7 @@ for k in ("Dianteiro_L", "Dianteiro_R"):
     dentro = X[G(k, local(k, "hem", 0))] if ends_at(k, "hem", "side") else X[G(k, local(k, "hem", len(samp[(k, "hem")]) - 1))]
     barra[k] = {"na_lateral_do_chao_cm": round((lado_[2] - floor) * 100, 2), "na_entreperna_do_chao_cm": round((dentro[2] - floor) * 100, 2)}
 rec = {"personagem": NAME, "tamanho": molde["tamanho"], "folga_pele_mm": FOLGA_MM,
-       "entreperna_curta": CFG["entreperna_curta"], "pontos": int(nV), "triangulos": int(len(F_all)),
+       "entreperna_curta": ENTREPERNA, "pontos": int(nV), "triangulos": int(len(F_all)),
        "presos_nas_linhas": int(len(linhas_ids)), "empurrados_a_cada_20_rodadas": empurrados,
        "pecas": por_peca, "cintura_no_anel": relat["cintura"], "costuras_do_centro": solto, "barra": barra,
        "pele_cm": {"min": round(float(S.min() * 100), 2), "pontos_dentro": int((S < 0).sum()), "abaixo_de_5mm": int((S < 0.005).sum())}}

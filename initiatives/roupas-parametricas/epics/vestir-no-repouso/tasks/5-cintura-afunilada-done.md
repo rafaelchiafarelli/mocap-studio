@@ -16,4 +16,4 @@
 
 **Results:**
 - **Carla (GG):** waist of the pieces 110.0 → 103.2 cm, gather 1.39× → 1.30×. Every seam and notch matches the source; the waist corners dropped 0.63 (front) and 0.70 cm (back). 1.30× is the least her body allows: the elastic sits at 79.1 cm of body and the band seam at 97.9.
-- **Cibele (P):** unchanged (her hip is 0.3 cm under the base size, so there is no difference to taper).
+- **Cibele (P):** almost unchanged: her hip difference is tiny, so the waist corners move out only 0.6 mm, and each side seam gains a point on the hip line (corrected 2026-12-08 in task 6, which compared the two sheets; this said "unchanged").
