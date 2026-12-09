@@ -9,6 +9,9 @@
 - comprimento_corpo: the high shoulder point (neck point) to the waist, vertical; Rafael sets the garment's own
   length, this is only the body's.
 gancho_sentado needs the body seated: medir_extra.py poses the rig and calls seated_rise here.
+- umbigo / linha_do_quadril (Rafael 2026-12-07): the navel, found as the deepest pit of the front midline profile
+  (MPFB has no navel group), and the hip line, by default halfway between the navel's and the glutes' sections
+  (the glutes: the tape's `hip`, the fullest seat).
 """
 import numpy as np
 import tape
@@ -94,6 +97,66 @@ def gancho(topology, verts, m):
 
 def comprimento_corpo(m):
     return float(m["neck_point_l"][2] - m["waist"])
+
+
+PROFILE_STEP_M = 0.002     # the front midline profile, one sample every 2 mm of height
+PIT_WINDOW_M = 0.03        # the skin within 3 cm above and below a pit must be further forward on both sides
+PIT_SIDE_MIN_M = 0.01      # near the window's ends, at least 1 cm of profile on each side
+PIT_MIN_M = 0.001          # a pit shallower than 1 mm is no navel
+MIDLINE_OFFSET_M = 0.002   # MPFB's midline vertices sit exactly on the plane; an edge cut misses them
+
+
+def pit(z, y, window=PIT_WINDOW_M, side_min=PIT_SIDE_MIN_M, minimum=PIT_MIN_M):
+    """The deepest pit of a front profile y(z), sampled evenly in z (body faces -Y, so a pit is a local rise of y):
+    a sample whose skin is further forward (smaller y) on both sides within `window`. Returns (index, depth in m).
+    Raises ValueError if no pit reaches `minimum`."""
+    z, y = np.asarray(z, float), np.asarray(y, float)
+    step = abs(z[1] - z[0])
+    w, s = int(round(window / step)), int(round(side_min / step))
+    depth = np.full(len(y), -np.inf)
+    for i in range(s, len(y) - s):
+        below, above = y[max(0, i - w):i], y[i + 1:i + w + 1]
+        depth[i] = y[i] - max(below.min(), above.min())
+    i = int(np.argmax(depth))
+    if depth[i] < minimum:
+        raise ValueError("no pit of %.1f mm or more in the front profile" % (minimum * 1000))
+    return i, float(depth[i])
+
+
+def front_profile(topology, verts, z_lo, z_hi, step=PROFILE_STEP_M):
+    """The skin cut by the sagittal plane just off the midline, its front half, as y every `step` from z_lo to z_hi."""
+    v = verts[:tape.N_BODY]
+    band = v[(v[:, 2] > z_lo) & (v[:, 2] < z_hi)]
+    xc = float((band[:, 0].min() + band[:, 0].max()) / 2)
+    pts = np.concatenate(tape.section(topology, verts, np.array((xc + MIDLINE_OFFSET_M, 0.0, 0.0)), np.array((1.0, 0.0, 0.0))))
+    sb = pts[(pts[:, 2] > z_lo) & (pts[:, 2] < z_hi)]
+    yc = float((sb[:, 1].min() + sb[:, 1].max()) / 2)   # the cut's own middle: the hands at hip level would pull a vertex median
+    front = pts[(pts[:, 1] < yc) & (pts[:, 2] > z_lo - 0.02) & (pts[:, 2] < z_hi + 0.02)]
+    front = front[np.argsort(front[:, 2])]
+    z = np.arange(z_lo, z_hi, step)
+    return z, np.interp(z, front[:, 2], front[:, 1])
+
+
+def girth_at(topology, verts, z):
+    return tape.length_of(tape._girth_loop(topology, verts, z))
+
+
+def linha_do_quadril(topology, verts, m, regra=None):
+    """Waist, navel, glutes and the hip line: each level's height (m, world) and girth (m), the navel's pit depth,
+    and the profile it was found on. regra: {"regra": "meio_umbigo_gluteos"} (default) or {"abaixo_da_cintura_cm": X}."""
+    regra = regra or {"regra": "meio_umbigo_gluteos"}
+    z, y = front_profile(topology, verts, m["hip"], m["waist"] + 0.10)
+    i, depth = pit(z, y)
+    navel = float(z[i])
+    if "abaixo_da_cintura_cm" in regra:
+        hip_line = m["waist"] - regra["abaixo_da_cintura_cm"] / 100.0
+    elif regra.get("regra") == "meio_umbigo_gluteos":
+        hip_line = (navel + m["hip"]) / 2
+    else:
+        raise ValueError("unknown hip line rule %r" % (regra,))
+    level = lambda zz: {"z": float(zz), "contorno": girth_at(topology, verts, zz)}
+    return {"cintura": level(m["waist"]), "umbigo": dict(level(navel), profundidade=depth), "gluteos": level(m["hip"]),
+            "linha_do_quadril": level(hip_line), "regra": regra, "perfil": {"z": z, "y": y}}
 
 
 def extra(topology, verts):
