@@ -8,7 +8,7 @@
 - **In:** the MPFB bodies (`.blend`, object with the "Hide helpers" modifier), in pose A at rest, shape keys mixed as `medir_linha_cos.py` does; the garment's `fichas_ard.json` entry; the sheet v3's waistband depth (`--cos-abaixo`, 5 cm for ARD-031) and its finished side length (`molde_shorts.json`, `ajustado`, front side edge minus the seam allowance, before the hem fold).
 - **Lines, each body measured in its own frame (the tape assumes the body at x = 0):**
   - **cós (top):** the horizontal ring `--cos-abaixo` cm under the tape's waist (as `ficha_shorts.py` measures from it).
-  - **costura do cós:** the ring where the shell meets the band, at the depth `ficha_shorts.py` uses for the shell's top (`ficha_shorts.py:243`: band height minus the margin under the top).
+  - **costura do cós:** the ring where the shell meets the band, at the depth `ficha_shorts.py` uses for the shell's top (`ficha_shorts.py:246`: band height minus the margin under the top).
   - **centro da frente / centro das costas:** the skin cut by the plane through the body's midline, front and back halves, from the band seam ring to the crotch point (`tape.landmarks` `crotch`).
   - **ponto do gancho:** where the two centres meet.
   - **laterais E e D:** at each level every 1 cm, from the band seam ring down to the hem ring, the point of the section that splits it into equal front and back halves (Rafael 1a: the middle). Above the crotch, the trunk's section, halves measured from the centre front and centre back. Under it, the leg's section, split from its innermost point (the one nearest the midline plane).

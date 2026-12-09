@@ -19,7 +19,7 @@
  },
  "shorts_ARD031": {
   "medida_que_escolhe_o_tamanho": "maior_volta_com_folga",
-  "_medida_que_escolhe_o_tamanho": "maior_volta_com_folga (Rafael 2026-12-08): a maior volta do tronco (a fita, casco convexo) da costura do cos ate onde as pernas se separam, mais a folga da pele em volta (2 pi x vestir.folga_pele_mm); escolhe o tamanho base e da a diferenca de quadril repartida entre as pecas. Antes: hip (a volta dos gluteos)",
+  "_medida_que_escolhe_o_tamanho": "maior_volta_com_folga (Rafael 2026-12-08): a maior volta do tronco (a fita, casco convexo) da costura do cos ate o quadril da fita (a volta mais cheia do assento; ate onde as pernas se separam pegava as duas coxas, ficha v4), mais a folga da pele em volta (2 pi x vestir.folga_pele_mm); escolhe o tamanho base e da a diferenca de quadril repartida entre as pecas. Antes: hip (a volta dos gluteos)",
   "justa": false,
   "quadril": "a diferenca de quadril (volta dos gluteos, a que escolhe o tamanho) e repartida entre todas as pecas, um pouco de cada (Rafael 2026-12-07): cada lado recebe metade, dividida entre dianteiro, lateral e traseiro pela largura de cada peca na linha do quadril; cada peca alarga nas suas costuras laterais, bordas movidas inteiras para as costuras manterem o comprimento",
   "linha_do_quadril": {
