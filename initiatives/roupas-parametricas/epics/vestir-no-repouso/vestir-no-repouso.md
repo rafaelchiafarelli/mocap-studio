@@ -11,6 +11,7 @@
 **Tasks, in order:**
 1. [1-linhas-do-shorts](tasks/1-linhas-do-shorts-done.md): the lines the shorts are sewn on, traced on both bodies.
 2. [3-tamanho-pela-maior-volta](tasks/3-tamanho-pela-maior-volta-done.md): the size by the largest girth plus the clearance (Rafael, 2026-12-08); done before task 2 finishes, which dresses its sheet.
-3. [2-shorts-no-corpo](tasks/2-shorts-no-corpo.md): the sheet v4 pieces sewn and laid on those lines (crotch loose where the inside leg is short, 8 mm off the skin).
+3. [4-maior-volta-ate-o-quadril](tasks/4-maior-volta-ate-o-quadril-done.md): the largest girth measured only down to the hip (Rafael, 2026-12-08), sheet v5.
+4. [2-shorts-no-corpo](tasks/2-shorts-no-corpo.md): the sheet v5 pieces sewn and laid on those lines (crotch loose where the inside leg is short, 8 mm off the skin).
 
 **Gate:** Rafael's verdict on the dressed `.blend` (both bodies).
