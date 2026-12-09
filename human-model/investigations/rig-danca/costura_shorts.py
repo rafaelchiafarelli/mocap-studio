@@ -106,6 +106,23 @@ def centro_preso(desde_cintura, Lc, Ll, modo):
     return [(i, d * escala) for i, d in enumerate(desde_cintura) if d * escala <= Ll + 1e-6]
 
 
+def na_volta(volta, arcos, L, atual, passo=0.005):
+    """A closed hem laid round a closed path (vestir_shorts_repouso.py step 4b): each point at its arc along the
+    cloth (arcos, of L in all) as the same fraction of the path, the whole turned to where the points move least from
+    `atual` (sideways only, z ignored). Returns (positions, turn in metres along the path)."""
+    volta = np.asarray(volta, dtype=float)
+    if np.linalg.norm(volta[-1] - volta[0]) > 1e-6:
+        volta = np.vstack([volta, volta[:1]])
+    Lf = comprimento(volta)
+    melhor = None
+    for giro in np.arange(0.0, Lf, passo):
+        Q = np.array([no_arco(volta, (giro + a / L * Lf) % Lf) for a in arcos])
+        m = float(np.linalg.norm((Q - atual)[:, :2], axis=1).mean())
+        if melhor is None or m < melhor[0]:
+            melhor = (m, giro, Q)
+    return melhor[2], melhor[1]
+
+
 def dentro_do_poligono(q, poly):
     """Even-odd test of points q (N x 2) against a closed polygon (M x 2)."""
     x, y = q[:, 0][:, None], q[:, 1][:, None]

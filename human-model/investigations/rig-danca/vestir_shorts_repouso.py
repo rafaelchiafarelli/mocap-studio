@@ -1,7 +1,7 @@
 """The ARD-031 shorts on a body at rest, sewn and laid on the body's lines, nothing simulated (Rafael 2026-12-08,
 roupas-parametricas vestir-no-repouso task 2).
 
-    ~/apps/garmentcode/venv/bin/python vestir_shorts_repouso.py LINHAS_DIR NAME MOLDE.json OUT_DIR [--folga-mm MM] [--entreperna gancho_solto|barra_sobe]
+    ~/apps/garmentcode/venv/bin/python vestir_shorts_repouso.py LINHAS_DIR NAME MOLDE.json OUT_DIR [--folga-mm MM] [--entreperna gancho_solto|barra_sobe] [--barra livre|espalhada]
 
 LINHAS_DIR is medir_linhas_shorts.py's output (NAME_linhas_shorts.json, NAME_corpo.npz); MOLDE.json is the sheet's
 (v5) molde_shorts.json for that body. The garment's `vestir` in fichas_ard.json gives the clearance off the skin (--folga-mm
@@ -27,6 +27,10 @@ Steps (costura_shorts.py does the flat work and the solve):
    cloth is wider; the welded points averaged, the held points put on their places, then as-rigid-as-possible;
    then RODADAS rounds of: the free points nearer the skin than the clearance moved out to it along the normal, one
    ARAP round (the skin as a projection, never as held points), and a last move out;
+4b. with `barra_na_perna: espalhada` (the default, task 7; --barra to compare): each leg's hem, a closed loop from
+   the inseam corner (front, strip, back), laid round the leg's section at its mean height, the clearance off the
+   skin, scaled out to the hem's cloth length, each point at its own height smoothed over 5 cm, turned round the leg
+   where it moves least (costura_shorts.na_volta); held with the lines, ARAP and RODADAS more rounds;
 5. the band: the rib as a ring between the band seam and band top rings, the clearance off the skin.
 Writes OUT_DIR/NAME_shorts.npz (V, F, peca per triangle, nomes) and OUT_DIR/NAME_shorts.json (the checks).
 """
@@ -46,6 +50,10 @@ CFG = FICHA["vestir"]
 ENTREPERNA = sys.argv[sys.argv.index("--entreperna") + 1] if "--entreperna" in sys.argv else CFG["entreperna_curta"]
 if ENTREPERNA not in ("gancho_solto", "barra_sobe"):
     raise SystemExit("entreperna_curta = %r is not built (gancho_solto or barra_sobe)" % ENTREPERNA)
+BARRA = sys.argv[sys.argv.index("--barra") + 1] if "--barra" in sys.argv else CFG.get("barra_na_perna", "livre")
+if BARRA not in ("livre", "espalhada"):
+    raise SystemExit("barra_na_perna = %r is not built (livre or espalhada)" % BARRA)
+SUAVE_BARRA_CM = 5.0
 FOLGA_MM = float(sys.argv[sys.argv.index("--folga-mm") + 1]) if "--folga-mm" in sys.argv else CFG["folga_pele_mm"]
 CLEAR = FOLGA_MM / 1000.0
 MARGEM = FICHA["margem_de_costura_cm"]
@@ -435,6 +443,74 @@ bad = livres[S < CLEAR - 0.0005]
 X[bad] = fora(X[bad])            # the last round's few points, out without a solve after
 empurrados.append(int(len(bad)))
 
+# ---------------------------------------------------------------- 4b. the hem spread round the leg (task 7)
+
+def volta_da_barra(trio):
+    """One leg's hem as a closed loop of point ids from the inseam corner, through the front, the strip and the
+    back, with each point's arc along the cloth's finished hem (cm)."""
+    tiras = []
+    for k in trio:
+        n = len(samp[(k, "hem")])
+        tiras.append(([G(k, local(k, "hem", i)) for i in range(n)], list(samp[(k, "hem")])))
+    ids, s = tiras[0]
+    frente_lado = ids[-1] if ends_at(trio[0], "hem", "side") else ids[0]   # the front's hem end at the side seam
+    if ids[-1] != frente_lado:
+        ids, s = ids[::-1], [s[-1] - x for x in s[::-1]]
+    out, arc = list(ids), list(s)
+    for t_ids, t_s in tiras[1:]:
+        if t_ids[0] != out[-1]:
+            t_ids, t_s = t_ids[::-1], [t_s[-1] - x for x in t_s[::-1]]
+        assert t_ids[0] == out[-1], "the hem edges do not chain"
+        out += t_ids[1:]
+        arc += [arc[-1] + x for x in t_s[1:]]
+    assert out[-1] == out[0], "the hem loop does not close at the inseam"
+    return np.array(out[:-1]), np.array(arc[:-1]), arc[-1]
+
+
+barra_rel = {}
+if BARRA == "espalhada":
+    # Rafael 2026-12-08: the back hem crumpled near the thigh (40-60 % peaks, folded triangles), the dressing only
+    # to fix, never the pattern. Nothing pulls the leg opening's ease down here, so it bunched where the rounds left
+    # it; gravity would spread it round the leg. Each leg's hem points go on the leg's section at their hem height,
+    # the clearance off the skin and scaled out to the hem's cloth length, in the cloth's order from the inseam
+    # corner, each at its own height smoothed along the hem (barra_sobe's rise kept); held, more rounds.
+    alvo_barra = {}
+    for lado, trio in ordem.items():
+        ids, arc, Lh = volta_da_barra(trio)
+        z = X[ids, 2]
+        k = max(1, int(round(SUAVE_BARRA_CM / C.PASSO_CM)))
+        zz = np.concatenate([z[-k:], z, z[:k]])
+        z_s = np.convolve(zz, np.ones(2 * k + 1) / (2 * k + 1), mode="same")[k:-k]
+        zm = float(z.mean())
+        path, c = meia_volta(zm, lado, alvo_da_perna(lado, zm))
+        Lp = LC.comprimento(path) * 100
+        if Lh > Lp:
+            path = c + (path - c) * np.array([Lh / Lp, Lh / Lp, 1.0])
+        # turned round the leg where the hem moves least (the cloth's inseam corner need not sit on the leg's
+        # inner point: forcing it there twisted the backs, 2026-12-08)
+        P, giro = C.na_volta(path, arc, Lh, X[ids])
+        P[:, 2] = z_s
+        P = fora(P)
+        for i, q in zip(ids, P):
+            alvo_barra[int(i)] = q
+        barra_rel["E" if lado > 0 else "D"] = {"barra_cm": round(Lh, 2), "volta_da_perna_cm": round(Lp, 2), "giro_cm": round(giro * 100, 1),
+                                               "mexida_media_cm": round(float(np.linalg.norm(P - X[ids], axis=1).mean() * 100), 2)}
+    fixos2 = np.array(sorted(set(linhas_ids.tolist()) | set(alvo_barra)), dtype=np.int64)
+    alvos2 = np.array([held[i] if i in held else alvo_barra[i] for i in fixos2])
+    X[list(alvo_barra)] = np.array(list(alvo_barra.values()))
+    X = ar.resolve(X, fixos2, alvos2, iter=ITER)
+    livres2 = np.setdiff1d(np.arange(nV), fixos2)
+    for r in range(RODADAS):
+        S, _, _ = pele(X[livres2])
+        bad = livres2[S < CLEAR - 0.0005]
+        if len(bad):
+            X[bad] = fora(X[bad])
+        X = ar.resolve(X, fixos2, alvos2, iter=1, harmonico=False)
+    S, _, _ = pele(X[livres2])
+    bad = livres2[S < CLEAR - 0.0005]
+    X[bad] = fora(X[bad])
+    barra_rel["empurrados_no_fim"] = int(len(bad))
+
 # ---------------------------------------------------------------- 5. the band
 
 def anel_desde_frente(nome):
@@ -474,7 +550,7 @@ for k in ("Dianteiro_L", "Dianteiro_R"):
     dentro = X[G(k, local(k, "hem", 0))] if ends_at(k, "hem", "side") else X[G(k, local(k, "hem", len(samp[(k, "hem")]) - 1))]
     barra[k] = {"na_lateral_do_chao_cm": round((lado_[2] - floor) * 100, 2), "na_entreperna_do_chao_cm": round((dentro[2] - floor) * 100, 2)}
 rec = {"personagem": NAME, "tamanho": molde["tamanho"], "folga_pele_mm": FOLGA_MM,
-       "entreperna_curta": ENTREPERNA, "pontos": int(nV), "triangulos": int(len(F_all)),
+       "entreperna_curta": ENTREPERNA, "barra_na_perna": BARRA, "barra_espalhada": barra_rel, "pontos": int(nV), "triangulos": int(len(F_all)),
        "presos_nas_linhas": int(len(linhas_ids)), "empurrados_a_cada_20_rodadas": empurrados,
        "pecas": por_peca, "cintura_no_anel": relat["cintura"], "costuras_do_centro": solto, "barra": barra,
        "pele_cm": {"min": round(float(S.min() * 100), 2), "pontos_dentro": int((S < 0).sum()), "abaixo_de_5mm": int((S < 0.005).sum())}}
