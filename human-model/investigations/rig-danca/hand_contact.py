@@ -14,7 +14,7 @@ import bpy
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
-YIELD_M = 0.005
+YIELD_M = 0.001  # Rafael, 2026-12-08: 5 mm "é um absurdo", 1 mm is realistic
 HAND_SHARE = 0.5
 ARM_SHARE = 0.2
 REACH_M = 0.08

@@ -4,10 +4,10 @@ commercial projects worldwide", acknowledgement: "The data used in this project 
 For a cloth solver's pre-roll: the garment is put on in the A pose, which holds still, then the walk.
 
     python3 human-model/blender_run.py human-model/investigations/rig-danca/caminhada_cmu.py BVH OUT.blend
-        [--parado 1.0] [--rampa 1.5] [--fps 24] [--corpo BODY.blend] [--dq]
+        [--parado 1.0] [--rampa 1.5] [--fps 24] [--corpo BODY.blend] [--sem-dq]
 
 --parado: seconds held in the A pose (the rest pose, frame 1 on).
---dq: Preserve Volume on the body's main Armature modifier (off by default), as rig_body.py --dq.
+--sem-dq: Preserve Volume off on the body's main Armature modifier (on by default since 2026-12-08), as rig_body.py.
 --rampa: seconds of the start. The pose blends from the A pose into the walk while the walk's clock speeds up from
     stopped to real time, so the root starts at rest. This start is made here, not captured: CMU's walks start
     already walking.
@@ -134,7 +134,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(sys.argv[sys.arg
 import ossos_torcao as ot
 twist_bones = ot.add_twist_bones(rig)
 merged = ot.merge_eye_weights(body, rig)
-DQ = "--dq" in argv
+DQ = "--sem-dq" not in argv
 ot.set_dq(body, rig, DQ)
 
 # target bone <- source joint (rotation) and the source segment giving its zero-pose direction (None: keep the rest)
