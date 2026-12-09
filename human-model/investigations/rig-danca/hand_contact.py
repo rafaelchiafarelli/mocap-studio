@@ -25,10 +25,19 @@ ARM_BONES = ("shoulder", "upper_arm", "forearm", "hand", "palm", "f_", "thumb")
 HAND_BONES = ("hand", "palm", "f_", "thumb")
 
 
+def _bone_of(group, side):
+    """The bone a group names on that side, or "": `forearm.L`, and MPFB's twist group `DEF-forearm.L.001` (a twist
+    bone since corpo-molas task 1) both give `forearm`. Missing the twist groups made the forearm's distal half count
+    as body, so every hand sat 80 mm 'inside' it in every frame (Rafael, 2026-12-08)."""
+    name = group[len("DEF-"):] if group.startswith("DEF-") else group
+    if name.endswith(".001"):
+        name = name[:-len(".001")]
+    return name.split(".")[0] if name.endswith("." + side) else ""
+
+
 def _weights(body, prefixes, side):
     w = np.zeros(N_BODY)
-    groups = {g.index for g in body.vertex_groups
-              if g.name.endswith("." + side) and g.name.split(".")[0].startswith(prefixes)}
+    groups = {g.index for g in body.vertex_groups if _bone_of(g.name, side).startswith(prefixes)}
     for v in body.data.vertices[:N_BODY]:
         for g in v.groups:
             if g.group in groups:

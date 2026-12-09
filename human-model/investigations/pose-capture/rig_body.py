@@ -7,9 +7,10 @@ The rig is named HM_rig and the body HM_body, as `blender/clean_body.py` does, s
 MPFB's twist groups (DEF-upper_arm/forearm/thigh/shin.<side>.001) get their twist bones (ossos_torcao.py); the eyeballs'
 orphan groups are merged into the head.
 --dq: Preserve Volume (dual quaternion) on MPFB's main Armature modifier; off by default (today's skinning).
-CHECK_DIR gets rig_report.json (bones, twist bones and the vertices each moves, the wrist and knee sections of
-ossos_torcao.cross_sections), stills at rest and in a test pose (arms up, one knee bent, trunk turned), and close-ups of
-the left wrist and knee in each section test, today's merge against twist bones, with and without Preserve Volume.
+CHECK_DIR gets rig_report.json (bones, twist bones and the vertices each moves, the elbow, wrist, knee and ankle
+sections of ossos_torcao.cross_sections), stills at rest and in a test pose (arms up, one knee bent, trunk turned), and
+close-ups of the left forearm or shin in each section test: today's merge against twist bones with the twist spread,
+with and without Preserve Volume.
 """
 import json, math, os, sys
 import addon_utils, bpy
@@ -46,6 +47,7 @@ report = {"bones": len(rig.data.bones), "merged_orphan_weights": merged, "orphan
           "body_vertices_without_bone_weight": unweighted,
           "twist_bones": {n: {"vertices": c, "follows": rig.pose.bones[n].constraints[ot.TWIST_CONSTRAINT].subtarget,
                               "share": ot.SHARES[n[4:].split(".")[0]][1]} for n, c in ot.twist_vertex_counts(body, twist).items()},
+          "spread": {d: {"segment": g, "segment_bone": a, "twist_bone": b} for d, (g, a, b) in ot.SPREAD.items()},
           "dq": {"on": DQ, "default": False, "what": "Preserve Volume on MPFB's main Armature modifier (--dq); "
                  "MPFB's 'Armature PV' keeps it on the fingers either way"},
           "sections": ot.cross_sections(body, rig),
@@ -75,18 +77,17 @@ bpy.context.view_layer.update()
 hb.render(os.path.join(check, "pose_front.png"), cam)
 hb.render(os.path.join(check, "pose_side.png"), cam2)
 
-# close-ups of the left wrist and knee in each section test, every variant
+# close-ups of the left forearm or shin in each section test, every variant
 hb.setup_render(res=(700, 700), samples=16)
-for pname, seg, distal, deg in ot.TEST_POSES:
+for pname, distal, deg in ot.TEST_POSES:
     for dq in (False, True):
         ot.set_dq(body, rig, dq)
         for tw in (False, True):
             ot.set_twist(rig, tw)
-            ot.pose_test(rig, seg, distal, deg)
-            c, n = ot.joint_frame(rig, distal, "L")
-            side = Vector(n).cross(Vector((0, 0, 1))).normalized() if abs(n[2]) < 0.9 else Vector((1, 0, 0))
-            view = Vector((0, -1, 0)) if abs(Vector(n).dot(Vector((0, -1, 0)))) < 0.7 else side
-            closeup = hb.camera_look("check_closeup", tuple(Vector(c) + view * 0.55), tuple(c), lens=50)
+            ot.pose_test(rig, distal, deg, spread=tw)
+            far, near = ot.JOINTS_OF_TEST[distal]
+            c = (Vector(ot.joint_frame(rig, far, "L")[0]) + Vector(ot.joint_frame(rig, near, "L")[0])) / 2
+            closeup = hb.camera_look("check_closeup", tuple(c + Vector((0, -1, 0)) * 0.9), tuple(c), lens=50)
             hb.render(os.path.join(check, f"{pname}_{ot.variant_name(tw, dq)}.png"), closeup)
 ot.set_twist(rig, True)
 ot.set_dq(body, rig, DQ)
