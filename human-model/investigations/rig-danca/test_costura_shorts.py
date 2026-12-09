@@ -59,3 +59,14 @@ def test_arap_dobra_num_cilindro_sem_esticar():
     X0[:, 2] = 0.03 * np.sin(np.pi * pts[:, 0] / 0.2)     # bulging the way it will bend: flat, it is a saddle
     X = ar.resolve(X0, borda, cil(pts[borda]), iter=200)
     assert np.abs(C.esticamento(X, tri, rest)).max() < 0.03
+
+
+def test_barra_sobe_prende_a_costura_inteira_e_gancho_solto_deixa_a_sobra():
+    d = np.linspace(0.0, 28.0, 57)                 # a 28 cm seam on a 24 cm line
+    solto = C.centro_preso(d, 28.0, 24.0, "gancho_solto")
+    sobe = C.centro_preso(d, 28.0, 24.0, "barra_sobe")
+    assert max(a for _, a in solto) <= 24.0 and len(solto) < len(d)      # the last 4 cm hang loose
+    assert len(sobe) == len(d) and abs(sobe[-1][1] - 24.0) < 1e-9       # the crotch end on the crotch point
+    assert np.allclose(np.diff([a for _, a in sobe]), 24.0 / 28.0 * 0.5)   # eased in evenly
+    curta = C.centro_preso(d, 28.0, 30.0, "barra_sobe")                   # a seam shorter than its line
+    assert [a for _, a in curta] == list(d)

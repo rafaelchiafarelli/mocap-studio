@@ -94,6 +94,18 @@ def amostra(L, passo=PASSO_CM):
     return np.linspace(0.0, L, n + 1)
 
 
+def centro_preso(desde_cintura, Lc, Ll, modo):
+    """Where a centre seam's samples are held on its centre line (vestir_shorts_repouso.py step 3): a list of
+    (sample index, cm along the line from the band seam). Lc is the finished seam's length, Ll the line's, both in cm.
+    "gancho_solto": by arc length, the samples past the line's end loose (the crotch hangs lower);
+    "barra_sobe": the whole seam on the whole line, a longer seam eased in evenly, so its crotch end sits on the
+    crotch point (a shorter one is held by arc length, as gancho_solto)."""
+    if modo not in ("gancho_solto", "barra_sobe"):
+        raise ValueError("entreperna_curta %r" % modo)
+    escala = min(1.0, Ll / Lc) if modo == "barra_sobe" else 1.0
+    return [(i, d * escala) for i, d in enumerate(desde_cintura) if d * escala <= Ll + 1e-6]
+
+
 def dentro_do_poligono(q, poly):
     """Even-odd test of points q (N x 2) against a closed polygon (M x 2)."""
     x, y = q[:, 0][:, None], q[:, 1][:, None]
