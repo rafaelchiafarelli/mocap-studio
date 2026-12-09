@@ -5,18 +5,27 @@ MPFB weights the distal half of each limb segment to a twist group, DEF-<segment
 lacks. Each segment gets that bone here: a child of the segment from its middle to its tail (the segment itself keeps
 its full length, since Rigify's limbs need the upper_arm-forearm-hand chain whole; Rafael, 2026-12-07), named as the
 group so MPFB's weights bind as they are. A Transformation constraint (TWIST_CONSTRAINT) turns it about the segment's
-length by SHARES of the distal bone's own twist (swing-twist about its Y), in local space. With the constraint off the
+length by SHARES of the distal bone's turn about that length (swing-twist about Y, the distal bone's local rotation
+read in the twist bone's axes: LOCAL_OWNER_ORIENT). With the constraint off the
 bone moves exactly as its parent: the old merge of the group into the parent.
+
+Wrist and ankle twist lock (Rafael, 2026-12-08: "não existe torção de ante-braço sem torção das mãos", likewise legs
+and feet): the hand may twist against the forearm, and the foot against the shin, at most LOCK_DEG; the twist past that
+is moved to the forearm or shin itself, so the hand or foot keeps its place in the world (`lock_twist`, applied to the
+keys by ../rig-danca/bake_rig.py and ../rig-danca/caminhada_cmu.py, and to the test poses here).
 """
 import math
 import bpy
 import numpy as np
-from mathutils import Quaternion, Vector
+from mathutils import Matrix, Quaternion, Vector
 
 TWIST_CONSTRAINT = "torcao"
 # twist bone segment <- distal bone whose twist it shares, and the share (one table, Rafael's contract)
 SHARES = {"forearm": ("hand", 0.5), "upper_arm": ("forearm", 0.5), "thigh": ("shin", 0.5), "shin": ("foot", 0.5)}
 EYE_TARGET = "spine.006"
+# wrist and ankle: distal bone -> (segment that takes the twist past the lock, most twist left at the joint, degrees);
+# by eye, "a poucos graus" (Rafael, 2026-12-08)
+LOCKS = {"hand": ("forearm", 10.0), "foot": ("shin", 10.0)}
 
 
 def twist_name(segment, side):
@@ -46,7 +55,9 @@ def add_twist_bones(rig):
             pb = rig.pose.bones[twist_name(seg, s)]
             c = pb.constraints.new("TRANSFORM")
             c.name, c.target, c.subtarget = TWIST_CONSTRAINT, rig, f"{distal}.{s}"
-            c.owner_space = c.target_space = "LOCAL"
+            # the distal bone's turn read along the twist bone's (the segment's) axes: the foot lies across the shin, so
+            # its own Y twist would be the sole's roll, not the foot turning about the leg
+            c.owner_space, c.target_space = "LOCAL", "LOCAL_OWNER_ORIENT"
             c.map_from, c.from_rotation_mode = "ROTATION", "SWING_TWIST_Y"
             c.from_min_y_rot, c.from_max_y_rot = -math.pi, math.pi
             # every output axis reads the twist, so no ratio divides by an empty source range; X and Z map to nothing
@@ -100,17 +111,70 @@ def set_twist(rig, on):
             c.influence = 1.0 if on else 0.0
 
 
+def twist_deg(q):
+    """Twist of a rotation about its own Y (swing-twist), degrees in (-180, 180]."""
+    t = math.degrees(2.0 * math.atan2(q.y, q.w))
+    return (t + 180.0) % 360.0 - 180.0
+
+
+def twist_about_parent(rel, distal_basis):
+    """The distal bone's twist about its parent's length, degrees: its pose rotation turned into the parent's axes."""
+    r = rel.to_3x3()
+    return twist_deg((r @ distal_basis.to_3x3() @ r.inverted()).to_quaternion())
+
+
+def lock_twist(rest, basis, sides="LR"):
+    """Moves the hand's and foot's twist about the forearm's or shin's length past LOCKS into the forearm or shin. rest: {bone: Matrix armature-space
+    rest}; basis: {bone: Matrix local pose, as matrix_basis}; changed in place. The distal bone keeps its pose in the
+    world: the segment turns about its own length, which leaves the joint where it is."""
+    moved = {}
+    for s in sides:
+        for distal, (seg, lim) in LOCKS.items():
+            d, g = f"{distal}.{s}", f"{seg}.{s}"
+            if d not in basis or g not in basis:
+                continue
+            rel = rest[g].inverted() @ rest[d]
+            total = 0.0
+            for _ in range(4):  # swing and twist don't commute: a few passes settle it
+                t = twist_about_parent(rel, basis[d])
+                e = t - max(-lim, min(lim, t))
+                if abs(e) < 0.01:
+                    break
+                r = Matrix.Rotation(math.radians(e), 4, "Y")
+                basis[g] = basis[g] @ r
+                basis[d] = rel.inverted() @ r.inverted() @ rel @ basis[d]
+                total += e
+            moved[d] = total
+    return moved
+
+
+def lock_pose(rig):
+    """lock_twist on the rig's pose as it is."""
+    P = rig.pose.bones
+    rest = {b.name: b.matrix_local.copy() for b in rig.data.bones}
+    basis = {n: P[n].matrix_basis.copy() for d, (g, _) in LOCKS.items() for n in (d + ".L", d + ".R", g + ".L", g + ".R")}
+    lock_twist(rest, basis)
+    for n, m in basis.items():
+        P[n].rotation_mode = "QUATERNION"
+        P[n].matrix_basis = m
+    bpy.context.view_layer.update()
+
+
 # ---------------------------------------------------------------- the check (task 1's contract)
-# Each test turns a segment about its own length with the distal bone held still in the world, as in pronation or a
-# thigh turning over a planted shin (Rafael, 2026-12-07): degrees about the segment's local Y, the same number each side.
-TEST_POSES = [("antebraco_+90", "forearm", "hand", 90.0), ("antebraco_-90", "forearm", "hand", -90.0),
-              ("coxa_+45", "thigh", "shin", 45.0), ("coxa_-45", "thigh", "shin", -45.0)]
-# a section: joint at the distal bone's head, across the bisector of the two bones; skin that belongs to the limb
-# (its strongest weight on these groups, that side) within RADIUS_M of the joint at rest
-LIMB_GROUPS = {"hand": ("upper_arm", "DEF-upper_arm", "forearm", "DEF-forearm", "hand", "palm", "thumb", "f_"),
-               "shin": ("thigh", "DEF-thigh", "shin", "DEF-shin", "foot", "toe", "heel")}
-RADIUS_M = {"hand": 0.08, "shin": 0.13}
-JOINT_NAME = {"hand": "punho", "shin": "joelho"}
+# Each test turns the hand or the foot about the forearm's or shin's length (the foot turning out or in); with the twist
+# bones the lock then moves the twist past LOCK_DEG into the forearm or shin (Rafael, 2026-12-08: a forearm never twists
+# without its hand). Today's merge has no lock: the hand or foot turns alone at the joint.
+TEST_POSES = [("mao_+90", "hand", 90.0), ("mao_-90", "hand", -90.0), ("pe_+45", "foot", 45.0), ("pe_-45", "foot", -45.0)]
+# a section across each joint, keyed by the bone that starts there: plane through its head; normal the bisector of
+# the bone and its parent, or the parent's direction (ankle: the foot is across the shin). Skin that belongs to the
+# limb (strongest bone weight on these groups, that side) within RADIUS_M of the joint at rest.
+ARM = ("upper_arm", "DEF-upper_arm", "forearm", "DEF-forearm", "hand", "palm", "thumb", "f_")
+LEG = ("thigh", "DEF-thigh", "shin", "DEF-shin", "foot", "toe", "heel")
+LIMB_GROUPS = {"forearm": ARM, "hand": ARM, "shin": LEG, "foot": LEG}
+RADIUS_M = {"forearm": 0.10, "hand": 0.08, "shin": 0.13, "foot": 0.10}
+NORMAL = {"forearm": "bisector", "hand": "bisector", "shin": "bisector", "foot": "parent"}
+JOINT_NAME = {"forearm": "cotovelo", "hand": "punho", "shin": "joelho", "foot": "tornozelo"}
+JOINTS_OF_TEST = {"hand": ("hand", "forearm"), "foot": ("foot", "shin")}
 
 
 def reset_pose(rig):
@@ -120,19 +184,20 @@ def reset_pose(rig):
     bpy.context.view_layer.update()
 
 
-def pose_test(rig, segment, distal, degrees, sides="LR"):
-    """The segment turned `degrees` about its length; the distal bone keeps its world place. Returns the local
-    quaternions set, {bone: q}, so a caller can key them."""
+def pose_test(rig, distal, degrees, lock):
+    """The hand or foot turned `degrees` about its parent's length (pronation; the foot turning out or in), both sides; with `lock`, lock_twist moves the twist past
+    LOCKS into the parent. Returns the local quaternions of the bones it sets, {bone: q}, so a caller can key them."""
     reset_pose(rig)
-    P = rig.pose.bones
-    held = {s: P[f"{distal}.{s}"].matrix.copy() for s in sides}
-    for s in sides:
-        P[f"{segment}.{s}"].rotation_quaternion = Quaternion((0.0, 1.0, 0.0), math.radians(degrees))
+    P, B = rig.pose.bones, rig.data.bones
+    seg = LOCKS[distal][0]
+    for s in "LR":
+        rel = (B[f"{seg}.{s}"].matrix_local.inverted() @ B[f"{distal}.{s}"].matrix_local).to_3x3()
+        turn = Matrix.Rotation(math.radians(degrees), 3, "Y")  # about the parent's length
+        P[f"{distal}.{s}"].rotation_quaternion = (rel.inverted() @ turn @ rel).to_quaternion()
     bpy.context.view_layer.update()
-    for s in sides:
-        P[f"{distal}.{s}"].matrix = held[s]
-    bpy.context.view_layer.update()
-    return {n: P[n].rotation_quaternion.copy() for s in sides for n in (f"{segment}.{s}", f"{distal}.{s}")}
+    if lock:
+        lock_pose(rig)
+    return {n: P[n].rotation_quaternion.copy() for s in "LR" for n in (f"{seg}.{s}", f"{distal}.{s}")}
 
 
 def evaluated_mesh(body):
@@ -157,12 +222,13 @@ def evaluated_mesh(body):
 
 
 def joint_frame(rig, distal, side):
-    """Centre and normal of a joint's section, world space, from the pose as it is."""
+    """Centre and normal of the section across the joint where `distal` starts, world space, from the pose as it is."""
     P, W = rig.pose.bones, rig.matrix_world
     prox = P[f"{distal}.{side}"].parent
     a = (W.to_3x3() @ prox.matrix.col[1].to_3d()).normalized()
     b = (W.to_3x3() @ P[f"{distal}.{side}"].matrix.col[1].to_3d()).normalized()
-    return np.array(W @ P[f"{distal}.{side}"].head), np.array((a + b).normalized())
+    n = a if NORMAL[distal] == "parent" else (a + b).normalized()
+    return np.array(W @ P[f"{distal}.{side}"].head), np.array(n)
 
 
 def limb_members(body, rig, distal, side, rest_co, ntri):
@@ -206,15 +272,17 @@ def section(co, tri, centre, normal):
 
 
 def cross_sections(body, rig, dq_states=(False, True)):
-    """Wrist and knee sections in every test pose against rest, today's merge (twist off) against twist bones, with
-    and without Preserve Volume. Leaves the rig at rest, twist on, dq as it found it."""
+    """Elbow and wrist, knee and ankle sections in every test pose against rest: today's merge (twist off, no lock)
+    against twist bones with the lock, with and without Preserve Volume. Leaves the rig at rest, twist on, dq as it
+    found it."""
     dq_was = main_armature_modifier(body, rig).use_deform_preserve_volume
     reset_pose(rig)
     rest_co, tri = evaluated_mesh(body)
     members = {(d, s): tri[limb_members(body, rig, d, s, rest_co, tri)] for d in LIMB_GROUPS for s in "LR"}
-    out = {"how": "segment turned about its own length, distal bone held in the world; section across the joint "
-                  "(bisector of the two bones, through the distal bone's head); ratio = posed area / rest area",
-           "rest_area_cm2": {}, "poses": {}}
+    out = {"how": "hand or foot twisted against its parent; twist bones with the wrist/ankle lock (LOCKS) against "
+                  "today's merge; section across each joint through the head of the bone starting there (normal: "
+                  "bisector of the two bones, the shin's direction at the ankle); ratio = posed area / rest area",
+           "locks_deg": {d: lim for d, (_, lim) in LOCKS.items()}, "rest_area_cm2": {}, "poses": {}}
     for dq in dq_states:
         set_dq(body, rig, dq)
         for tw in (False, True):
@@ -224,16 +292,24 @@ def cross_sections(body, rig, dq_states=(False, True)):
             for (d, s), T in members.items():
                 c, n = joint_frame(rig, d, s)
                 out["rest_area_cm2"].setdefault(f"{JOINT_NAME[d]}.{s}", {})[variant_name(tw, dq)] = round(section(co, T, c, n)[0] * 1e4, 2)
-            for pname, seg, distal, deg in TEST_POSES:
-                pose_test(rig, seg, distal, deg)
+            for pname, distal, deg in TEST_POSES:
+                pose_test(rig, distal, deg, lock=tw)
                 co, _ = evaluated_mesh(body)
                 for s in "LR":
-                    c, n = joint_frame(rig, distal, s)
-                    a, per = section(co, members[(distal, s)], c, n)
-                    rest_a = out["rest_area_cm2"][f"{JOINT_NAME[distal]}.{s}"][variant_name(tw, dq)]
-                    out["poses"].setdefault(pname, {}).setdefault(f"{JOINT_NAME[distal]}.{s}", {})[variant_name(tw, dq)] = {
-                        "area_cm2": round(a * 1e4, 2), "ratio": round(a * 1e4 / rest_a, 3) if rest_a else None,
-                        "perimeter_cm": round(per * 100, 1)}
+                    for j in JOINTS_OF_TEST[distal]:
+                        c, n = joint_frame(rig, j, s)
+                        a, per = section(co, members[(j, s)], c, n)
+                        rest_a = out["rest_area_cm2"][f"{JOINT_NAME[j]}.{s}"][variant_name(tw, dq)]
+                        out["poses"].setdefault(pname, {}).setdefault(f"{JOINT_NAME[j]}.{s}", {})[variant_name(tw, dq)] = {
+                            "area_cm2": round(a * 1e4, 2), "ratio": round(a * 1e4 / rest_a, 3) if rest_a else None,
+                            "perimeter_cm": round(per * 100, 1)}
+                if tw:
+                    P, B = rig.pose.bones, rig.data.bones
+                    g = LOCKS[distal][0]
+                    rel = B[f"{g}.L"].matrix_local.inverted() @ B[f"{distal}.L"].matrix_local
+                    out.setdefault("twist_after_lock_deg", {})[pname] = {
+                        f"{g}.L": round(twist_deg(P[f"{g}.L"].rotation_quaternion), 1),
+                        f"{distal}.L about {g}": round(twist_about_parent(rel, P[f"{distal}.L"].matrix_basis), 1)}
     set_twist(rig, True)
     set_dq(body, rig, dq_was)
     reset_pose(rig)
