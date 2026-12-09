@@ -32,7 +32,10 @@ Steps (costura_shorts.py does the flat work and the solve):
    skin, scaled out to the hem's cloth length, each point at its own height smoothed over 5 cm, turned round the leg
    where it moves least (costura_shorts.na_volta); held with the lines, ARAP and RODADAS more rounds;
 5. the band: the rib as a ring between the band seam and band top rings, the clearance off the skin.
-Writes OUT_DIR/NAME_shorts.npz (V, F, peca per triangle, nomes) and OUT_DIR/NAME_shorts.json (the checks).
+Writes OUT_DIR/NAME_shorts.npz (V, F, peca per triangle, nomes; and for roupa-na-armadura's contact: rest, the shell
+triangles' flat shapes in metres, the first len(rest) of F; n_pano, the shell's points, the band's after them;
+cintura, the waist edges' points; presos, every point held at the end: the waist, the centre seams and, with the
+hem spread, the hems) and OUT_DIR/NAME_shorts.json (the checks).
 """
 import json, math, os, sys
 import igl
@@ -231,6 +234,7 @@ def sentido(k, e, de_onde):
 
 
 relat = {"cintura": []}
+na_cintura = set()      # the waist edges' points, held on the band seam ring (roupa-na-armadura: held to the pelvis)
 for q, ((a, b), lst) in enumerate(zip(metades, cintura)):
     walk = []
     froms = DE[q]
@@ -247,6 +251,7 @@ for q, ((a, b), lst) in enumerate(zip(metades, cintura)):
     for k, e, idx, s in walk:
         for i, si in zip(idx, s):
             hold(k, local(k, e, i), C.no_arco(anel[a:b + 1], (base + si) / Ltot * Lring))
+            na_cintura.add(G(k, local(k, e, i)))
         base += s[-1]
     relat["cintura"].append({"metade": "esquerda" if q == 0 else "direita", "molde_cm": round(Ltot, 2), "anel_cm": round(Lring * 100, 2),
                              "molde_sobre_anel": round(Ltot / (Lring * 100), 3)})
@@ -468,6 +473,7 @@ def volta_da_barra(trio):
 
 
 barra_rel = {}
+presos_final = linhas_ids
 if BARRA == "espalhada":
     # Rafael 2026-12-08: the back hem crumpled near the thigh (40-60 % peaks, folded triangles), the dressing only
     # to fix, never the pattern. Nothing pulls the leg opening's ease down here, so it bunched where the rounds left
@@ -510,6 +516,7 @@ if BARRA == "espalhada":
     bad = livres2[S < CLEAR - 0.0005]
     X[bad] = fora(X[bad])
     barra_rel["empurrados_no_fim"] = int(len(bad))
+    presos_final = fixos2
 
 # ---------------------------------------------------------------- 5. the band
 
@@ -558,6 +565,7 @@ os.makedirs(OUT, exist_ok=True)
 nomes = list(PIECES) + ["Cos"]
 np.savez(os.path.join(OUT, NAME + "_shorts.npz"), V=np.vstack([X, Vb]), F=np.vstack([F_all, Fb]),
          peca=np.concatenate([peca, np.full(len(Fb), len(PIECES))]), nomes=np.array(nomes),
+         rest=rest_all, n_pano=nV, cintura=np.array(sorted(na_cintura), dtype=np.int64), presos=presos_final,
          esticamento=np.concatenate([st.reshape(3, -1).T[np.arange(len(F_all)), np.argmax(np.abs(st.reshape(3, -1)).T, 1)],
                                      np.zeros(len(Fb))]))
 json.dump(rec, open(os.path.join(OUT, NAME + "_shorts.json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False)
