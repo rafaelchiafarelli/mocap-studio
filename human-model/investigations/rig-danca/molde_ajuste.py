@@ -364,8 +364,9 @@ def share_hip(pieces, dH, hip_line_cm, log):
     return out
 
 
-def alter_shorts(pieces, body, base, ficha, log, margin, hip_line_cm):
-    dH = body["hip"] - base["hip"]
+def alter_shorts(pieces, body, base, ficha, log, margin, hip_line_cm, medida=None):
+    """medida: the size measure when it is not the glute girth (ficha_shorts.medida_do_tamanho, Rafael 2026-12-08)."""
+    dH = (body["hip"] if medida is None else medida) - base["hip"]
     g = ficha["gancho"]
     base_rise = garment_rise(pieces, margin) - g["folga_gancho_cm"]
     dR = body["gancho_sentado"] - base_rise

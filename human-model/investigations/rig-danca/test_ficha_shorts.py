@@ -1,5 +1,6 @@
 """Sheet v3 rules on synthetic shorts pieces (no ARADEFE data in the repository): the hip difference shared by every
 piece by its width at the hip line, seams kept; the ease flags."""
+import pytest
 import copy, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -58,3 +59,14 @@ def test_ease_flags():
     assert J.ease_flag(80.0, 80.5, tight=True)[1] == ""
     assert J.ease_flag(80.0, 80.1, rule=True)[1] == ""
     assert J.ease_flag(80.0, 81.5)[1] == ""
+
+
+def test_medida_do_tamanho_maior_volta_com_folga():
+    import math
+    import ficha_shorts as FS
+    fs = {"medida_que_escolhe_o_tamanho": "maior_volta_com_folga", "vestir": {"folga_pele_mm": 8}}
+    med, _, prof = FS.medida_do_tamanho(fs, {"hip": 90.9}, {"maior_volta_cm": 94.4, "maior_volta_abaixo_da_costura_do_cos_cm": 15.0})
+    assert abs(med - (94.4 + 2 * math.pi * 0.8)) < 1e-9 and prof == 15.0
+    assert FS.medida_do_tamanho({"medida_que_escolhe_o_tamanho": "hip"}, {"hip": 90.9}, None)[0] == 90.9
+    with pytest.raises(SystemExit):
+        FS.medida_do_tamanho(fs, {"hip": 90.9}, None)
