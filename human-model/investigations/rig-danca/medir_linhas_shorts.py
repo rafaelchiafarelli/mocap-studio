@@ -21,7 +21,8 @@ Lines (linhas_corpo.py does the geometry):
 Also the largest trunk girth from the band seam down to the tape's hip, the seat's fullest girth (maior_volta_cm,
 its depth): the size measure of fichas_ard.json's maior_volta_com_folga (ficha_shorts.py, sheet v5; down to where
 the legs part, sheet v4, it caught both thighs).
-Writes OUT_DIR/NAME_linhas_shorts.json per body, OUT_DIR/linhas_do_shorts.blend (all bodies, lines as curves in
+Writes OUT_DIR/NAME_linhas_shorts.json per body, OUT_DIR/NAME_corpo.npz (the skin at rest, helpers out, as
+triangles, for vestir_shorts_repouso.py), OUT_DIR/linhas_do_shorts.blend (all bodies, lines as curves in
 the collection `linhas_NAME`, rig in rest position) and abrir_linhas_do_shorts.bat.
 """
 import json, math, os, sys
@@ -239,6 +240,10 @@ for path, nome, molde_path, objs in bodies:
            "maior_volta_abaixo_da_costura_do_cos_cm": cm(z_seam - res["maior_volta"][1]),
            "maior_volta_do_chao_cm": cm(res["maior_volta"][1] - m["floor"]), "linhas": data}
     json.dump(out, open(os.path.join(OUT_DIR, nome + "_linhas_shorts.json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+    # the skin for vestir_shorts_repouso.py: rest, helpers out, triangles, the same frame as the lines
+    tris = [(p[0], p[k], p[k + 1]) for p in (list(q.vertices) for q in body.data.polygons) if max(p) < tape.N_BODY
+            for k in range(1, len(p) - 1)]
+    np.savez(os.path.join(OUT_DIR, nome + "_corpo.npz"), V=verts[:tape.N_BODY], F=np.array(tris, dtype=np.int64))
     resumo[nome] = {k: data[k]["comprimento_cm"] for k in data}
     resumo[nome].update({k: out[k] for k in ("tamanho", "cintura_do_chao_cm", "cos_topo_do_chao_cm", "costura_do_cos_do_chao_cm", "gancho_do_chao_cm", "lateral_pronta_cm", "maior_volta_cm", "maior_volta_abaixo_da_costura_do_cos_cm")})
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT_DIR, "linhas_do_shorts.blend"), copy=True)
