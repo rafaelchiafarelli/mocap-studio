@@ -1,5 +1,7 @@
 # 3 — the shorts' size by the largest girth, with the clearance
 
+**Status: done (2026-12-08).** Sheets: `review\2026-12-08\ficha_shorts\ficha_tecnica_v4\<cibele|carla>\`; the girth from `review\2026-12-08\roupas-parametricas\linhas_do_shorts_v2_maior_volta\`.
+
 **Why (2026-12-08):** dressed at rest 8 mm off the skin (task 2, `review\2026-12-08\roupas-parametricas\shorts_no_corpo\v1_folga8_lateral_no_meio\`), sheet v3's shorts stretched 4 to 10 % at the median. Sheet v3 picks the size by the fullest glute girth and adds no room for the clearance: 8 mm all round asks about 5 cm more girth, and at Cibele's hip the pattern had none left. **Rafael: the size by the largest girth, with the clearance.** Needed before task 2 can finish: task 2 dresses this sheet.
 
 **Contract:**
@@ -12,3 +14,14 @@
 **Dependencies:** task 1 (`medir_linhas_shorts.py`).
 
 **Pre-work:** none.
+
+**Results:**
+
+| | Cibele | Carla |
+|---|---|---|
+| largest girth (under the band seam) | 95.0 cm (17 cm: just over the crotch, the legs apart in pose A) | 120.0 (16 cm) |
+| + clearance 2π × 8 mm | 100.0 | 125.0 |
+| size | M (v3: P) | GG, hip difference +17.4 (v3: +8.9) |
+| pattern at the glutes, ease | 107.2, +16.3 (v3: 96.7, +5.8) | 132.9, +16.4 (v3: 124.0, +7.5) |
+
+**Found:** the largest girth sits just over the crotch, where the legs apart in pose A widen the trunk's hull, 4 cm over the glute girth on Cibele and 3.5 on Carla. With the clearance on top, the shorts now have about 16 cm of ease at the glutes.

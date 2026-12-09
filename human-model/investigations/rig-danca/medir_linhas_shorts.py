@@ -18,6 +18,8 @@ Lines (linhas_corpo.py does the geometry):
   its innermost point; down to the finished side length;
 - entreperna_E / entreperna_D: from the crotch point, each leg section's innermost point, down to the hem;
 - barra_E / barra_D: the leg's section where the side line reaches the finished side length.
+Also the largest trunk girth from the band seam down to where the legs part (maior_volta_cm, its depth): the size
+measure of fichas_ard.json's maior_volta_com_folga (ficha_shorts.py, sheet v4).
 Writes OUT_DIR/NAME_linhas_shorts.json per body, OUT_DIR/linhas_do_shorts.blend (all bodies, lines as curves in
 the collection `linhas_NAME`, rig in rest position) and abrir_linhas_do_shorts.bat.
 """
@@ -126,6 +128,16 @@ def linhas(topo, verts, m, side_len_m):
     out["centro_frente"] = (corta_em_z(chain[:k + 1], z_seam), False)
     out["centro_costas"] = (corta_em_z(chain[k:][::-1], z_seam), False)
     res = {"ponto_do_gancho": gancho}
+    # the largest trunk girth from the band seam down to where the legs part: ficha_shorts.py's size measure
+    # (fichas_ard.json maior_volta_com_folga, Rafael 2026-12-08)
+    maior, z = (0.0, z_seam), z_seam
+    while True:
+        tr = tronco(topo, verts, z)
+        if tr is None:
+            break
+        maior = max(maior, (tape.length_of(tr), z))
+        z -= STEP
+    res["maior_volta"] = maior
     for lado, s in ((+1, "E"), (-1, "D")):
         # the raw line a bit past the side's length, then smoothed (the trunk's halves give way to the leg's with a
         # step of up to 1-2 cm, Carla), then cut at the side's length
@@ -222,10 +234,12 @@ for path, nome, molde_path, objs in bodies:
            "deslocamento_x_m": round(dx, 4),
            "cintura_do_chao_cm": cm(m["waist"] - m["floor"]), "cos_topo_do_chao_cm": cm(z_top - m["floor"]),
            "costura_do_cos_do_chao_cm": cm(z_seam - m["floor"]), "gancho_do_chao_cm": cm(res["ponto_do_gancho"][2] - m["floor"]),
-           "lateral_pronta_cm": round(side_len, 2), "linhas": data}
+           "lateral_pronta_cm": round(side_len, 2), "maior_volta_cm": cm(res["maior_volta"][0]),
+           "maior_volta_abaixo_da_costura_do_cos_cm": cm(z_seam - res["maior_volta"][1]),
+           "maior_volta_do_chao_cm": cm(res["maior_volta"][1] - m["floor"]), "linhas": data}
     json.dump(out, open(os.path.join(OUT_DIR, nome + "_linhas_shorts.json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False)
     resumo[nome] = {k: data[k]["comprimento_cm"] for k in data}
-    resumo[nome].update({k: out[k] for k in ("tamanho", "cintura_do_chao_cm", "cos_topo_do_chao_cm", "costura_do_cos_do_chao_cm", "gancho_do_chao_cm", "lateral_pronta_cm")})
+    resumo[nome].update({k: out[k] for k in ("tamanho", "cintura_do_chao_cm", "cos_topo_do_chao_cm", "costura_do_cos_do_chao_cm", "gancho_do_chao_cm", "lateral_pronta_cm", "maior_volta_cm", "maior_volta_abaixo_da_costura_do_cos_cm")})
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT_DIR, "linhas_do_shorts.blend"), copy=True)
 with open(os.path.join(OUT_DIR, "abrir_linhas_do_shorts.bat"), "w", newline="\r\n") as f:
     f.write('@echo off\nstart "" "%s" "%%~dp0linhas_do_shorts.blend"\n' % BLENDER_BAT)

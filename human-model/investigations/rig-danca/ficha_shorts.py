@@ -2,10 +2,11 @@
 draft 1 of montagem_shorts_ARD031.md). Plain Python, no Blender, no plotting library: the sheet is HTML with SVG.
 
     python3 human-model/investigations/rig-danca/ficha_shorts.py SHORTS_ZIP MEDIDAS.json LINHA_COS.json QUADRIL.json OUT_DIR
-        [--cos-abaixo CM] [--barra CM] [--amarracao CM] [--tamanho P|M|G|GG]
+        [--cos-abaixo CM] [--barra CM] [--amarracao CM] [--tamanho P|M|G|GG] [--linhas NAME_linhas_shorts.json]
 
 MEDIDAS.json is medir_extra.py's output, LINHA_COS.json medir_linha_cos.py's (the body measured from a lowered line),
-QUADRIL.json medir_quadril.py's (the hip line, where the hip difference is shared among the pieces).
+QUADRIL.json medir_quadril.py's (the hip line, where the hip difference is shared among the pieces), --linhas
+medir_linhas_shorts.py's (the largest girth, when fichas_ard.json picks the size by it: sheet v4, Rafael 2026-12-08).
 Writes OUT_DIR/ficha_tecnica_shorts.html (front, back and side flats, the source pattern and the altered one, one
 colour per piece) and OUT_DIR/molde_shorts.json (every piece, original and altered, with its notches).
 
@@ -168,7 +169,24 @@ def add_hem(piece, d):
 
 # ---------------------------------------------------------------- run
 
-def run(shorts_zip, medidas, linha, quadril, cos_abaixo, barra, amarracao, tamanho=None):
+def medida_do_tamanho(fs, body, linhas):
+    """The measure that picks the size and gives the hip difference (fichas_ard.json medida_que_escolhe_o_tamanho):
+    "hip", the glute girth (sheet v3), or "maior_volta_com_folga" (Rafael 2026-12-08), the largest trunk girth from
+    the band seam down (medir_linhas_shorts.py) plus the clearance round it. Returns (cm, label, depth under the band
+    seam or None)."""
+    rule = fs.get("medida_que_escolhe_o_tamanho", "hip")
+    if rule == "hip":
+        return body["hip"], "quadril (volta dos glúteos)", None
+    if rule != "maior_volta_com_folga":
+        raise SystemExit("medida_que_escolhe_o_tamanho = %r is not known" % rule)
+    if linhas is None:
+        raise SystemExit("the size rule maior_volta_com_folga needs --linhas (medir_linhas_shorts.py's NAME_linhas_shorts.json)")
+    folga = 2 * math.pi * fs["vestir"]["folga_pele_mm"] / 10.0
+    return (linhas["maior_volta_cm"] + folga, "maior volta %.1f + folga da pele %.1f" % (linhas["maior_volta_cm"], folga),
+            linhas["maior_volta_abaixo_da_costura_do_cos_cm"])
+
+
+def run(shorts_zip, medidas, linha, quadril, cos_abaixo, barra, amarracao, tamanho=None, linhas=None):
     abnt = json.load(open(os.path.join(HERE, "abnt_base.json")))
     fs = json.load(open(os.path.join(HERE, "fichas_ard.json")))["shorts_ARD031"]
     m = fs["margem_de_costura_cm"]
@@ -179,7 +197,8 @@ def run(shorts_zip, medidas, linha, quadril, cos_abaixo, barra, amarracao, taman
         raise SystemExit("medir_linha_cos.py could not measure the crotch %d cm under the waist" % cos_abaixo)
     line = dict(body, gancho_frente=row["gancho_frente"], gancho_costas=row["gancho_costas"],
                 gancho_sentado=body["gancho_sentado"] - cos_abaixo)
-    size = tamanho or J.nearest_size(abnt, "hip", body["hip"])
+    medida, rotulo, prof = medida_do_tamanho(fs, body, linhas)
+    size = tamanho or J.nearest_size(abnt, "hip", medida)
     base = J.base_body(abnt, size)
     paths = A.read_plt(shorts_zip)
     specs, seams = A.shorts_specs()
@@ -187,10 +206,10 @@ def run(shorts_zip, medidas, linha, quadril, cos_abaixo, barra, amarracao, taman
     notch_src = read_notches(paths, specs, size)
     notch_w = {k: notches_from_waist(orig[k], v) for k, v in notch_src.items()}
     sh = copy.deepcopy(orig)
-    log = ["Tamanho base %s pelo quadril (corpo %.1f; corpo base ABNT do %s %.1f)%s"
-           % (size, body["hip"], size, base["hip"], " (escolhido à mão)" if tamanho else "")]
+    log = ["Tamanho base %s pela %s = %.1f (corpo base ABNT do %s: quadril %.1f)%s"
+           % (size, rotulo, medida, size, base["hip"], " (escolhido à mão)" if tamanho else "")]
     hip_line = J.hip_line_on_pieces(quadril["linha_do_quadril"]["abaixo_da_cintura_cm"], cos_abaixo, m)
-    J.alter_shorts(sh, line, base, fs, log, m, hip_line)
+    J.alter_shorts(sh, line, base, fs, log, m, hip_line, medida=medida)
     # molde_ajuste's rise rule reads the seated rise against the base body's; with the waistband lowered it is
     # read again against this body from the waistband line, both ways
     fit_rise(sh, line, fs, m, log)
@@ -251,6 +270,9 @@ def run(shorts_zip, medidas, linha, quadril, cos_abaixo, barra, amarracao, taman
         "gancho_costas": [row["gancho_costas"], round(cb, 1)],
         "gancho_total": [round(row["gancho_frente"] + row["gancho_costas"], 1), round(cf + cb, 1)],
         "quadril": [body["hip"], round(hip_g, 1)],
+        **({"maior_volta_com_folga": [round(medida, 1), round(2 * sum(J.width_under_side_top(sh[k], k, prof + m) - 2 * m
+                                                                      for k in ("Dianteiro_L", "Traseiro_L", "Lateral_L")), 1)]}
+           if prof is not None else {}),
         "linha_do_quadril": [quadril["linha_do_quadril"]["contorno_cm"], round(hip_line_g, 1)],
         "boca_da_perna_coxa": [body["thigh"], round(hem_open["L"], 1)],
     }
@@ -535,6 +557,9 @@ def write_html(r, path):
             ("Gancho das costas", "gancho_costas"), ("Gancho total", "gancho_total"), ("Quadril (glúteos)", "quadril"),
             ("Linha do quadril (%.1f cm abaixo da cintura)" % r["linha_do_quadril_cm_abaixo_da_cintura"], "linha_do_quadril"),
             ("Boca da perna × coxa", "boca_da_perna_coxa")]
+    if "maior_volta_com_folga" in c:
+        rows.insert(4, ("Maior volta + folga da pele (escolhe o tamanho)", "maior_volta_com_folga"))
+    versao = "v4" if "maior_volta_com_folga" in c else "v3"
     FLAG = {"erro": '<b style="color:#c00">ERRO: folga abaixo de 1 mm</b>', "aviso": '<b style="color:#c60">aviso: folga abaixo de 1 cm</b>', "": "ok"}
     table = "".join("<tr><td>%s</td><td>%.1f</td><td>%.1f</td><td>%+.1f</td><td>%s</td></tr>" % (n, c[k][0], c[k][1], r["folgas"][k][0], FLAG[r["folgas"][k][1]])
                     for n, k in rows)
@@ -547,12 +572,12 @@ def write_html(r, path):
                     for pa, ea, pb, eb, _ in r["costuras"] if not pa.startswith("Cos"))
     log = "".join("<li>%s</li>" % html.escape(s) for s in r["log"])
     p = r["parametros"]
-    doc = """<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Ficha técnica v3 — ARD-031 — %s</title>
+    doc = """<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Ficha técnica %s — ARD-031 — %s</title>
 <style>body{font-family:Arial,sans-serif;margin:24px;color:#111}h1{background:#0b2f6b;color:#fff;padding:10px 14px;font-size:20px}
 h2{border-bottom:2px solid #0b2f6b;padding-bottom:4px;margin-top:36px}table{border-collapse:collapse;margin:8px 0}
 td,th{border:1px solid #999;padding:4px 10px;font-size:13px}th{background:#eef}.sw{display:inline-block;width:14px;height:14px;margin:0 4px -2px 0;border:1px solid #333}
 .note{font-size:13px;color:#333;max-width:1100px}.box{border:1px solid #999;padding:8px 12px;display:inline-block;vertical-align:top;margin-right:16px}</style></head><body>
-<h1>FICHA TÉCNICA — REF. ARD-031 · SHORTS MOLETOM ZIG ZAG · feito sob medida para %s (ficha v3)</h1>
+<h1>FICHA TÉCNICA — REF. ARD-031 · SHORTS MOLETOM ZIG ZAG · feito sob medida para %s (ficha %s)</h1>
 <p class="note">Molde de origem: ARADEFE ARD-031, tamanho <b>%s</b>, ajustado pelas regras de <code>molde_ajuste.py</code> e <code>fichas_ard.json</code> com as respostas do Rafael (2026-12-07).
 Cós baixo: topo do cós <b>%.0f cm abaixo da cintura</b>. Costura do cós no <b>centro da frente</b>. Barra dobrada de <b>%.1f cm</b> (duas camadas). Amarração com pontas de <b>%.0f cm</b>. Margem de costura de %.0f cm incluída em todas as bordas costuradas.</p>
 <p>%s</p>
@@ -567,15 +592,15 @@ Cós baixo: topo do cós <b>%.0f cm abaixo da cintura</b>. Costura do cós no <b
 <p class="note">Folga mínima: 1 mm em tudo (erro abaixo disso); aviso abaixo de 1 cm, a não ser em roupa justa (esta: %s). O elástico tem folga de 1 mm por regra.</p>
 <h3>Costuras: diferença entre as duas bordas, molde de origem × ajustado (cm)</h3>
 <table><tr><th>Costura</th><th>Origem</th><th>Ajustado</th><th>Mudou a diferença</th><th></th></tr>%s</table>
-<p class="note">A diferença de cada costura tem de continuar a do molde de origem (até 1 mm). No ARD-031 a borda de trás da lateral já é 0,6 cm mais longa que a lateral do traseiro, na ponta da cintura.</p>
+<p class="note">A diferença de cada costura tem de continuar a do molde de origem (até 1 mm). No ARD-031 a borda de trás da lateral já é 0,6 cm mais longa que a lateral do traseiro: folga de fábrica para um leve franzido, mantida (Rafael, 2026-12-08).</p>
 <h3>Piques: distância da barra nas duas bordas (cm)</h3>
 <table><tr><th>Costura</th><th>Da barra</th><th>Diferença na origem</th><th>Diferença ajustada</th><th></th></tr>%s</table>
-<p class="note">Os piques têm de continuar se encontrando como no molde de origem (até 1 mm). Lidos do .plt, no ARD-031 eles já erram por 0,3 cm nos tamanhos M, G e GG; no P se encontram.</p>
+<p class="note">Os piques têm de continuar se encontrando como no molde de origem (até 1 mm). No ARD-031 eles já erram por 0,3 cm nos tamanhos M, G e GG (conferido no PDF: está no molde de origem); no P se encontram.</p>
 <p class="note">Cós e elástico: o elástico tem a medida do corpo na linha do cós + 1 mm. A ribana tem %.1f cm (a cintura pronta das peças) e franze %.2f vezes sobre ele.</p>
 <h2>4. Costuras</h2><table><tr><th>Borda</th><th>com a borda</th></tr>%s
 <tr><td>Cós · borda de baixo</td><td>cintura de todas as peças, nos piques do cós</td></tr><tr><td>Cós · ponta</td><td>Cós · ponta (centro da frente)</td></tr></table>
 <h2>5. O que o ajuste fez</h2><ul class="note">%s</ul>
-</body></html>""" % (r["personagem"], r["personagem"], r["tamanho"], p["cos_abaixo_da_cintura_cm"], p["barra_cm"], p["amarracao_ponta_cm"], p["margem_cm"], legend,
+</body></html>""" % (versao, r["personagem"], r["personagem"], versao, r["tamanho"], p["cos_abaixo_da_cintura_cm"], p["barra_cm"], p["amarracao_ponta_cm"], p["margem_cm"], legend,
                      page1, r["personagem"], r["tamanho"], page2, r["personagem"], table, "sim" if r["justa"] else "não",
                      seam_check, notch_check, r["ribana"], r["franzido"], seams, log)
     open(path, "w", encoding="utf-8").write(doc)
@@ -592,8 +617,10 @@ if __name__ == "__main__":
     ap.add_argument("--barra", type=float, default=2.5)
     ap.add_argument("--amarracao", type=float, default=20.0)
     ap.add_argument("--tamanho")
+    ap.add_argument("--linhas", help="medir_linhas_shorts.py's NAME_linhas_shorts.json (the size rule maior_volta_com_folga)")
     a = ap.parse_args()
-    r = run(a.shorts_zip, json.load(open(a.medidas)), json.load(open(a.linha)), json.load(open(a.quadril)), a.cos_abaixo, a.barra, a.amarracao, a.tamanho)
+    r = run(a.shorts_zip, json.load(open(a.medidas)), json.load(open(a.linha)), json.load(open(a.quadril)), a.cos_abaixo, a.barra, a.amarracao, a.tamanho,
+            json.load(open(a.linhas)) if a.linhas else None)
     os.makedirs(a.out_dir, exist_ok=True)
     write_html(r, os.path.join(a.out_dir, "ficha_tecnica_shorts.html"))
     keep = {k: v for k, v in r.items() if k not in ("corpo",)}
