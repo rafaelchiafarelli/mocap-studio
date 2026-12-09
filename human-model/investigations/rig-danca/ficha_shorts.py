@@ -212,7 +212,11 @@ def run(shorts_zip, medidas, linha, quadril, cos_abaixo, barra, amarracao, taman
     log = ["Tamanho base %s pela %s = %.1f (corpo base ABNT do %s: quadril %.1f)%s"
            % (size, rotulo, medida, size, base["hip"], " (escolhido à mão)" if tamanho else "")]
     hip_line = J.hip_line_on_pieces(quadril["linha_do_quadril"]["abaixo_da_cintura_cm"], cos_abaixo, m)
-    J.alter_shorts(sh, line, base, fs, log, m, hip_line, medida=medida)
+    floor = None
+    if linhas and fs.get("quadril_na_cintura") == "afunila":  # the taper stops where the body would be squeezed
+        floor = (linhas["linhas"]["costura_do_cos"]["comprimento_cm"] + 2 * math.pi * fs["vestir"]["folga_pele_mm"] / 10.0
+                 + J.MIN_EASE_CM)
+    J.alter_shorts(sh, line, base, fs, log, m, hip_line, medida=medida, waist_floor_cm=floor)
     # molde_ajuste's rise rule reads the seated rise against the base body's; with the waistband lowered it is
     # read again against this body from the waistband line, both ways
     fit_rise(sh, line, fs, m, log)
@@ -284,7 +288,8 @@ def run(shorts_zip, medidas, linha, quadril, cos_abaixo, barra, amarracao, taman
             for k, v in check.items() if isinstance(v, list) for a, b in [v]}
     return {"personagem": medidas["personagem"], "justa": tight, "folgas": ease, "conferencia_costuras": seam_rows,
             "conferencia_piques": notch_rows, "linha_do_quadril_cm_abaixo_da_cintura": quadril["linha_do_quadril"]["abaixo_da_cintura_cm"],
-            "maior_volta_ate": (linhas or {}).get("maior_volta_ate"), "tamanho": size, "corpo": body, "linha": row, "log": log, "original": orig, "ajustado": sh, "dobra_da_barra": fold,
+            "maior_volta_ate": (linhas or {}).get("maior_volta_ate"), "quadril_na_cintura": fs.get("quadril_na_cintura"),
+            "tamanho": size, "corpo": body, "linha": row, "log": log, "original": orig, "ajustado": sh, "dobra_da_barra": fold,
             "piques_ajustado": notch_pts, "piques_original": notch_orig, "piques_cos": band_marks, "costuras": seams,
             "cos": band_cut, "elastico": elastic, "ribana": rib, "franzido": gather, "amarracao": tie,
             "conferencia": check, "comprimento_lateral_pronto": side_len, "entreperna_pronta": inseam_len,
@@ -563,6 +568,8 @@ def write_html(r, path):
     if "maior_volta_com_folga" in c:
         rows.insert(4, ("Maior volta + folga da pele (escolhe o tamanho)", "maior_volta_com_folga"))
     versao = ("v5" if r.get("maior_volta_ate") == "quadril" else "v4") if "maior_volta_com_folga" in c else "v3"
+    if r.get("quadril_na_cintura") == "afunila":
+        versao = "v6"  # the hip difference tapered to nothing at the waist (Rafael 2026-12-08)
     FLAG = {"erro": '<b style="color:#c00">ERRO: folga abaixo de 1 mm</b>', "aviso": '<b style="color:#c60">aviso: folga abaixo de 1 cm</b>', "": "ok"}
     table = "".join("<tr><td>%s</td><td>%.1f</td><td>%.1f</td><td>%+.1f</td><td>%s</td></tr>" % (n, c[k][0], c[k][1], r["folgas"][k][0], FLAG[r["folgas"][k][1]])
                     for n, k in rows)
