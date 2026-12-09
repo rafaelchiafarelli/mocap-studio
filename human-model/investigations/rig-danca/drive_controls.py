@@ -24,7 +24,13 @@ hands' pendulums settle there.
 
 HM_rig is then baked from the controls, and hands that sink into the body are moved out (hand_contact.py), baked again: each of its bones copies its `ORG-` twin, and the result is keyed (rotation, and the
 location of the bones that have one). HM_controles keeps its keys: edit them and run bake_rig.py again.
-REPORT.json: frames, the limits reached (knee, elbow, chest), how far each hand and foot stayed from its target, the hips' drop.
+Anatomical limits (corpo-molas task 2, limites.json through limites.py): every frame, before its keys, shoulder and hip, then
+wrist and ankle, are measured on the control rig's ORG bones; a joint past its limit is turned back onto it by turning its
+controls about the joint (shoulder: hand_ik and the elbow's pole; hip: foot_ik and the knee's pole; wrist: hand_ik; ankle:
+foot_ik), so no keyed frame asks for an impossible pose. Knee and elbow keep their IK limits (rig_controls.py), the chest its
+Limit Rotation. After the smoothing and the hands' rounds every joint is measured again.
+REPORT.json: frames, the limits reached (knee, elbow, chest, and `limites` per joint), how far each hand and foot stayed from
+its target, the hips' drop.
 """
 import json, math, os, sys
 import bpy
@@ -35,6 +41,7 @@ HERE = os.path.dirname(os.path.abspath(sys.argv[sys.argv.index("--python") + 1])
 sys.path.insert(0, HERE)
 import bake_rig
 import hand_contact
+import limites as LM
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 
@@ -292,6 +299,41 @@ def set_matrix(name, m):
     bpy.context.view_layer.update()
 
 
+LIM = LM.load()
+SPEC = LM.rig_spec({b.name: np.array(b.matrix_local) for b in B}, LIM, prefix="ORG-")
+LIMIT_CONTROLS = {"ombro": ("hand_ik", "upper_arm_ik_target"), "quadril": ("foot_ik", "thigh_ik_target"),
+                  "punho": ("hand_ik",), "tornozelo": ("foot_ik",)}
+LIMIT_ORDER = ("ombro", "quadril", "punho", "tornozelo")  # the big joints first: they carry the hand and foot
+LIMIT_BONES = sorted({SPEC[s][j][k] for s in "LR" for j in LIMIT_ORDER for k in ("bone", "parent")})
+limit_log = {f"{j}.{s}": [] for j in LIMIT_ORDER for s in "LR"}
+
+
+def posed():
+    return {n: np.array(P[n].matrix) for n in LIMIT_BONES}
+
+
+def apply_limits(t, log=None, order=LIMIT_ORDER):
+    """Each joint past its limit is turned back onto it by turning its controls about the joint."""
+    log = limit_log if log is None else log
+    moved_feet = {}
+    for j in order:
+        for s in "LR":
+            C, piv, so, to = LM.correction(SPEC[s][j], posed())
+            if so <= 1e-6 and to <= 1e-6:
+                continue
+            log[f"{j}.{s}"].append((t, so, to))
+            Cm = Matrix(C.tolist()).to_4x4()
+            pv = Vector(piv.tolist())
+            turn = Matrix.Translation(pv) @ Cm @ Matrix.Translation(-pv)
+            for c in LIMIT_CONTROLS[j]:
+                name = f"{c}.{s}"
+                before = P[name].head.copy()
+                set_matrix(name, turn @ P[name].matrix)
+                if c == "foot_ik":
+                    moved_feet[s] = max(moved_feet.get(s, 0.0), (P[name].head - before).length)
+    return moved_feet
+
+
 CONTROLS = ["torso", "hips", "chest", "foot_ik.L", "foot_ik.R", "thigh_ik_target.L", "thigh_ik_target.R", "hand_ik.L",
             "hand_ik.R", "upper_arm_ik_target.L", "upper_arm_ik_target.R"]
 
@@ -327,6 +369,7 @@ rep = {"frames_dance": T, "first_dance_frame": F0, "fps": scene.render.fps, "sig
        "drop_needed_capped_frames": int((needed >= MAX_DROP_M).sum()), "held_frames": {s: int(CONTACT[:, i, 1:].any(1).sum()) for i, s in enumerate("LR")}}
 miss = {n: [] for n in ("foot.L", "foot.R", "hand.L", "hand.R")}
 chest_clamp, knee, elbow = [], {"L": [], "R": []}, {"L": [], "R": []}
+held_foot_moved = {"L": [], "R": []}
 for t in range(T):
     reset()
     hp, feet = plan[t]
@@ -352,6 +395,11 @@ for t in range(T):
             set_matrix(f"upper_arm_ik_target.{s}", Matrix.Translation(pole) @ rest(f"upper_arm_ik_target.{s}").to_3x3().to_4x4())
         miss[f"foot.{s}"].append((P[f"ORG-foot.{s}"].head - ank).length)
         miss[f"hand.{s}"].append((P[f"ORG-hand.{s}"].head - wr).length)
+    moved = apply_limits(t)
+    for i, s in enumerate("LR"):
+        if CONTACT[t, i, 1:].any() and moved.get(s, 0.0) > 0.005:
+            held_foot_moved[s].append(moved[s])
+    for s in "LR":
         for store, a, b in ((knee, "thigh", "shin"), (elbow, "upper_arm", "forearm")):
             u = P[f"ORG-{a}.{s}"].vector.normalized()
             l = P[f"ORG-{b}.{s}"].vector.normalized()
@@ -391,8 +439,56 @@ for fc in bag.fcurves:
         fc.update()
         smoothed += 1
 rep["keys_smoothed"] = {"curves": smoothed, "sigma_frames": SMOOTH_KEYS}
+# the smoothing averages a limited frame with its neighbours and can leave it a few degrees past (the right wrist up to 5.7,
+# first run): the smoothed keys are projected again
+again = {k: [] for k in limit_log}
+LAST_Q.clear()
+for t in range(T):
+    scene.frame_set(F0 + t)
+    apply_limits(t, again)
+    key(F0 + t)
+rep["limits_again_after_smoothing"] = {k: len(v) for k, v in again.items() if v}
 rep["bake"] = bake_rig.bake(ctl, rig, scene.frame_start, scene.frame_end)
 rep["hands_against_body"] = hand_contact.run(ctl, rig, bpy.data.objects["HM_body"], F0, T, bake_rig.bake)
+# the hands moved off the body turn the forearm, and the wrist can end past its limit again (the right one up to 5.7
+# degrees in 6 frames, first run): the wrists alone are projected once more (a turn about the wrist, the hand stays where
+# the contact put it) and HM_rig baked again
+wrists = {k: [] for k in limit_log}
+for t in range(T):
+    scene.frame_set(F0 + t)
+    apply_limits(t, wrists, order=("punho",))
+    for s in "LR":
+        P[f"hand_ik.{s}"].keyframe_insert("rotation_quaternion", frame=F0 + t)
+if any(wrists.values()):
+    bake_rig.bake(ctl, rig, scene.frame_start, scene.frame_end)
+rep["wrists_again_after_hands"] = {k: len(v) for k, v in wrists.items() if v}
+
+
+def limits_report():
+    """Per joint: the frames the projection turned back and by how much the capture asked past the limit, then what is left
+    past it in the keyed result (after the keys' smoothing and the hands' rounds)."""
+    left = {k: [] for k in limit_log}
+    for t in range(T):
+        scene.frame_set(F0 + t)
+        M = posed()
+        for j in LIMIT_ORDER:
+            for s in "LR":
+                q = LM.joint_rotation(SPEC[s][j], M)[0]
+                _, so, to = SPEC[s][j]["joint"].project(q)
+                if max(so, to) > 1.0:
+                    left[f"{j}.{s}"].append(max(so, to))
+    out = {}
+    for k, v in limit_log.items():
+        out[k] = {"frames_turned_back": len(v),
+                  "asked_past_swing_deg_max": round(max((x[1] for x in v), default=0.0), 1),
+                  "asked_past_twist_deg_max": round(max((x[2] for x in v), default=0.0), 1),
+                  "left_past_1deg_frames": len(left[k]), "left_past_deg_max": round(max(left[k], default=0.0), 1)}
+    out["held_foot_moved_by_hip_limit"] = {s: {"frames": len(v), "max_mm": round(max(v, default=0.0) * 1000, 1)}
+                                           for s, v in held_foot_moved.items()}
+    return out
+
+
+rep["limites"] = limits_report()
 bpy.ops.wm.save_as_mainfile(filepath=out)
 json.dump(rep, open(report_path, "w"), indent=1)
 print(json.dumps(rep, indent=1))
