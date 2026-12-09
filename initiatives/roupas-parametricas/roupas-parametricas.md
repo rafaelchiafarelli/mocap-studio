@@ -18,7 +18,7 @@
 
 1. [ficha-tecnica](epics/ficha-tecnica/ficha-tecnica.md) (done 2026-12-08): the technical sheet of a made-to-measure garment, starting with the hip line measured on the body and ARD-031 shorts v3.
 2. [vestir-no-repouso](epics/vestir-no-repouso/vestir-no-repouso.md): the modelista's lines (waistband, sides, centres, crotch, inseams, hems) traced on the body, then the altered pieces placed on them at rest, no simulation, pose A. **Done (2026-12-08):** ARD-031 shorts on Cibele and Carla, sheet v5, wrapped start. It absorbs the outlined `linhas-no-corpo` (Rafael, 2026-12-08). Where two edges sewn together differ in length in the source (ARD-031: strip 0.6 cm longer than the back's side), the extra is factory ease for a light gather and is spread evenly along the seam between the notches (Rafael, 2026-12-08).
-3. `roupa-na-armadura` (outlined): the garment bound to the one armature of `corpo-molas` (weights from the skin, spring chains on loose cloth). Waits for `corpo-molas`' first epics.
+3. [roupa-na-armadura](epics/roupa-na-armadura/roupa-na-armadura.md) (planned 2026-12-08): each garment on its own armature of pin bones, driven from the character's rig, its points in contact with the real skin each frame, springs on the loose parts (Rafael's idea, 2026-12-08; weights copied from the skin, the garment carried by the skin and the whole garment simulated were dropped). Starts after `corpo-molas`' `ajudantes-junta`.
 
 ## Gates
 
