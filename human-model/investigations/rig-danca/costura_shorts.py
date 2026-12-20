@@ -94,6 +94,35 @@ def amostra(L, passo=PASSO_CM):
     return np.linspace(0.0, L, n + 1)
 
 
+def centro_preso(desde_cintura, Lc, Ll, modo):
+    """Where a centre seam's samples are held on its centre line (vestir_shorts_repouso.py step 3): a list of
+    (sample index, cm along the line from the band seam). Lc is the finished seam's length, Ll the line's, both in cm.
+    "gancho_solto": by arc length, the samples past the line's end loose (the crotch hangs lower);
+    "barra_sobe": the whole seam on the whole line, a longer seam eased in evenly, so its crotch end sits on the
+    crotch point (a shorter one is held by arc length, as gancho_solto)."""
+    if modo not in ("gancho_solto", "barra_sobe"):
+        raise ValueError("entreperna_curta %r" % modo)
+    escala = min(1.0, Ll / Lc) if modo == "barra_sobe" else 1.0
+    return [(i, d * escala) for i, d in enumerate(desde_cintura) if d * escala <= Ll + 1e-6]
+
+
+def na_volta(volta, arcos, L, atual, passo=0.005):
+    """A closed hem laid round a closed path (vestir_shorts_repouso.py step 4b): each point at its arc along the
+    cloth (arcos, of L in all) as the same fraction of the path, the whole turned to where the points move least from
+    `atual` (sideways only, z ignored). Returns (positions, turn in metres along the path)."""
+    volta = np.asarray(volta, dtype=float)
+    if np.linalg.norm(volta[-1] - volta[0]) > 1e-6:
+        volta = np.vstack([volta, volta[:1]])
+    Lf = comprimento(volta)
+    melhor = None
+    for giro in np.arange(0.0, Lf, passo):
+        Q = np.array([no_arco(volta, (giro + a / L * Lf) % Lf) for a in arcos])
+        m = float(np.linalg.norm((Q - atual)[:, :2], axis=1).mean())
+        if melhor is None or m < melhor[0]:
+            melhor = (m, giro, Q)
+    return melhor[2], melhor[1]
+
+
 def dentro_do_poligono(q, poly):
     """Even-odd test of points q (N x 2) against a closed polygon (M x 2)."""
     x, y = q[:, 0][:, None], q[:, 1][:, None]

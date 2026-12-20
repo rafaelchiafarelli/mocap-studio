@@ -70,3 +70,25 @@ def test_medida_do_tamanho_maior_volta_com_folga():
     assert FS.medida_do_tamanho({"medida_que_escolhe_o_tamanho": "hip"}, {"hip": 90.9}, None)[0] == 90.9
     with pytest.raises(SystemExit):
         FS.medida_do_tamanho(fs, {"hip": 90.9}, None)
+
+
+def test_hip_tapered_to_the_waist():
+    """Rafael 2026-12-08: the whole difference from the hip line down, none at the waist."""
+    p, log = shorts(), []
+    before = copy.deepcopy(p)
+    J.share_hip(p, 6.0, 10.0, log, taper=True)
+    # the true-up drops the wider pieces' top corners a little, which shifts the lines measured from them: 0.5 mm
+    assert abs(width(p, 10.5) - width(before, 10.5) - 3.0) < 0.05       # just under the hip line, all of it
+    assert abs(width(p, 20.0) - width(before, 20.0) - 3.0) < 0.05       # and further down
+    assert abs(width(p, 5.0) - width(before, 5.0) - 1.5) < 0.05         # halfway up, half
+    assert abs(J.shell_waist(p, 0.0) - J.shell_waist(before, 0.0)) < 0.05  # the waist as it was (the true-up tilts it)
+    assert all(r["ok"] for r in J.seam_match(before, p, [("Dianteiro_L", "side", "Lateral_L", "front", True),
+                                                          ("Traseiro_L", "side", "Lateral_L", "back", True)]))
+
+
+def test_taper_stops_at_the_body():
+    """The waist never goes under the body's floor: the shell keeps what the body needs of the difference."""
+    p, log = shorts(), []
+    base = J.shell_waist(p, 0.0)
+    J.share_hip(p, 6.0, 10.0, log, taper=True, waist_floor_cm=base + 2.0, margin=0.0)
+    assert abs(J.shell_waist(p, 0.0) - (base + 2.0)) < 0.05

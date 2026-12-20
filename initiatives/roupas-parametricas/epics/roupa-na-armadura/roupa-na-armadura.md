@@ -23,14 +23,15 @@
 4. **Folds where two skins meet** (crotch, between the thighs, under the breast, armpit): the nearest skin can be the wrong one. Every garment point is bound at rest to the skin region it lies on (left thigh, trunk, right breast, ...) and is projected onto that region only. A declared rule, from the body lines, never guessed per frame.
 5. **The garment holding the body:** a tight garment damps what it covers (a tight top holds the breasts, as a sports top does): per garment, the breast springs' stiffness and damping are raised by a declared amount where it is tight. One-way contact otherwise.
 
-**Tasks, in order** (task files written when the epic starts, against the rig as `ajudantes-junta` leaves it):
-1. `armadura-do-shorts`: the ARD-031 shorts' armature from its body lines and its weights from those bones; the translation from the character's rig; the captured dance and the CMU walk, Cibele and Carla in one `.blend`. No contact yet: it reports how far and where the skin goes through the cloth, per frame (the baseline for task 2).
-2. `contato-pele-real`: parts 3 and 4 above, per frame, on task 1's result; reports points inside the skin, the closest distance, stretch and compression per piece, per frame.
-3. `molas-da-barra`: the hem and the side strip on spring chains (damped, the contact of task 2 keeping them out of the thighs). Compared, in the same `.blend`, with Blender's cloth only on those parts, pinned to the garment armature above them.
-4. A top over the breasts (the breasts marking the cloth and moving it, part 5): needs a top dressed at rest first, which `vestir-no-repouso` has not done; scoped with Rafael when the shorts pass.
+**Tasks, in order** (reordered by Rafael, 2026-12-08: regions and contact first, carried rigidly by the region's bone until the armature exists; started before `ajudantes-junta` at his request):
+1. [1-regioes-da-pele-done](tasks/1-regioes-da-pele-done.md): part 4, every garment point bound at rest to its skin region.
+2. [2-contato-pele-real-done](tasks/2-contato-pele-real-done.md): part 3 per frame, on the provisional carrier (each point rigid with its region's bone), the dance and the CMU walk, both bodies.
+3. `armadura-do-shorts`: the ARD-031 shorts' armature from its body lines and its weights from those bones; the translation from the character's rig; replaces task 2's carrier (contact unchanged).
+4. `molas-da-barra`: the hem and the side strip on spring chains (damped, the contact keeping them out of the thighs). Compared, in the same `.blend`, with Blender's cloth only on those parts, pinned to the garment armature above them.
+5. A top over the breasts (the breasts marking the cloth and moving it, part 5): needs a top dressed at rest first; scoped with Rafael when the shorts pass.
+
+**Depends on** `vestir-no-repouso` (merged into this epic's branch, 2026-12-08): the dressed shorts and their flat shapes.
 
 **Gate:** Rafael's verdict on both bodies, on the dance and the walk, each run in its own folder of `G:\mocap-studio-downloads\review\<date>\roupas-parametricas\` (nothing overwritten), `.blend` files with their `.bat`, no renders unless asked.
 
-**Open, from `vestir-no-repouso` (Rafael hasn't asked for them):** the back hem crumples near the thigh (40-60 % stretch peaks); Carla's waist gathers 1.39× (the hip difference added up the whole side seam); `entreperna_curta: barra_sobe` not built.
-
-**Status: planned (2026-12-08); waits for corpo-molas `ajudantes-junta`.**
+**Status:** tasks 1-2 done (2026-12-08/09), awaiting Rafael's look at `review\2026-12-09\corpo_molas_e_roupas\`.

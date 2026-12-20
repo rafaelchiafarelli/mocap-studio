@@ -305,8 +305,8 @@ def width_at(piece, y):
     xs = []
     p = A.outline(piece)
     for a, b in zip(p, p[1:] + p[:1]):
-        if (a[1] - y) * (b[1] - y) < 0:
-            xs.append(a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]))
+        if min(a[1], b[1]) <= y < max(a[1], b[1]):  # half-open: a vertex on the line counts once (a seam's taper
+            xs.append(a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]))  # puts one there)
     return (max(xs) - min(xs)) if len(xs) >= 2 else 0.0
 
 
@@ -344,18 +344,128 @@ def hip_shares(pieces, hip_line_cm, side):
     return {n: w[n] / total for n in SHORTS_PIECES}, w
 
 
-def share_hip(pieces, dH, hip_line_cm, log):
-    """alter_shorts step 2 (Rafael 2026-12-07: size differences spread over all pieces, a little from each): each side
-    takes half the hip difference, shared by the pieces' widths at the hip line; each piece widens at its side seams,
-    its edges moved whole so the seams keep their lengths."""
+# each piece's side seams for the hip difference: (edge, its top end is its start?, the other edge whose start is its bottom
+# or top end), as the pieces' edge order runs (molde_ard.shorts_specs)
+SIDE_SEAMS = {"Dianteiro_": [("side", False)], "Traseiro_": [("side", True)], "Lateral_": [("back", False), ("front", True)]}
+
+
+def taper_side(piece, edge, top_is_start, d, hip_line_cm, side_top, keep=0.0):
+    """The side seam moved out by d at and under the hip line, by keep * d at the waist, linearly between (Rafael
+    2026-12-08: "afunilar ate a cintura"): the hip gets the whole difference, the waist only what the body needs."""
+    for k, (name, pts) in enumerate(piece["edges"]):
+        if name != edge:
+            continue
+        sgn = outward(piece, edge)
+        y_hip = side_top - hip_line_cm
+        cut = [pts[0]]
+        for a, b in zip(pts, pts[1:]):  # a point on the hip line, where the taper ends
+            if (a[1] - y_hip) * (b[1] - y_hip) < 0:
+                t = (y_hip - a[1]) / (b[1] - a[1])
+                cut.append((a[0] + (b[0] - a[0]) * t, y_hip))
+            cut.append(b)
+        out = []
+        for x, y in cut:
+            f = min(1.0, max(0.0, (side_top - y) / hip_line_cm)) if hip_line_cm > 0 else 1.0
+            out.append((x + sgn * d * (keep + (1 - keep) * f), y))
+        piece["edges"][k] = (name, out)
+    if keep > 0:  # the top end moves by keep * d: the waist edge's end on this seam follows it
+        names = [n for n, _ in piece["edges"]]
+        i = names.index(edge)
+        top_neighbour = names[i - 1] if top_is_start else names[(i + 1) % len(names)]
+        for k, (name, pts) in enumerate(piece["edges"]):
+            if name != top_neighbour:
+                continue
+            sgn = outward(piece, edge)
+            total = L(pts) or 1.0
+            acc, res = 0.0, []
+            for j, (x, y) in enumerate(pts):
+                if j:
+                    acc += math.dist(pts[j - 1], pts[j])
+                t = acc / total
+                w = t if top_is_start else (1 - t)
+                res.append((x + sgn * d * keep * w, y))
+            piece["edges"][k] = (name, res)
+    # the neighbours' ends on this seam follow it: the hem's (or the next edge's) end at the bottom moves by d
+    names = [n for n, _ in piece["edges"]]
+    i = names.index(edge)
+    nxt = names[(i + 1) % len(names)]
+    prv = names[i - 1]
+    bottom_neighbour, bottom_at_start = (nxt, True) if top_is_start else (prv, False)
+    for k, (name, pts) in enumerate(piece["edges"]):
+        if name != bottom_neighbour:
+            continue
+        sgn = outward(piece, edge)
+        total = L(pts) or 1.0
+        acc, res = 0.0, []
+        for j, (x, y) in enumerate(pts):
+            if j:
+                acc += math.dist(pts[j - 1], pts[j])
+            t = acc / total
+            w = (1 - t) if bottom_at_start else t
+            res.append((x + sgn * d * w, y))
+        piece["edges"][k] = (name, res)
+
+
+# the seams between the shorts' pieces that a taper can make unequal: (piece, edge, its top corner as the edge whose start
+# it is), (partner piece, edge); the first is the wider-moving one, whose top corner drops to true the seam up
+TAPER_SEAMS = [(("Dianteiro_", "side", "waist"), ("Lateral_", "front")), (("Traseiro_", "side", "side"), ("Lateral_", "back"))]
+
+
+def true_up_seams(pieces, before, s, log):
+    """After a taper the piece that moved more has the longer side seam: its top corner drops along y until the seam
+    keeps the source's difference (a tailor's true-up of the waistline)."""
     out = {}
+    for (pa, ea, corner), (pb, eb) in TAPER_SEAMS:
+        a, b = pieces[pa + s], pieces[pb + s]
+        want = L(A.edge(b, eb)) + (L(A.edge(before[pa + s], ea)) - L(A.edge(before[pb + s], eb)))
+
+        def excess(e, p0=a):
+            q = copy.deepcopy(p0)
+            move(q, {corner: (0.0, -e)})
+            return L(A.edge(q, ea)) - want
+        if excess(0.0) <= 1e-6:
+            out[pa] = 0.0
+            continue
+        e = bisect(lambda x: -excess(x), 0.0, 5.0)
+        move(a, {corner: (0.0, -e)})
+        out[pa] = e
+    if s == "L":
+        log.append("Costuras laterais acertadas depois do afunilamento: canto da cintura baixado %s cm"
+                   % ", ".join("%s %.2f" % (k.rstrip("_").lower(), v) for k, v in out.items()))
+    return out
+
+
+def share_hip(pieces, dH, hip_line_cm, log, taper=False, waist_floor_cm=None, margin=1.0):
+    """alter_shorts step 2 (Rafael 2026-12-07: size differences spread over all pieces, a little from each): each side
+    takes half the hip difference, shared by the pieces' widths at the hip line; each piece widens at its side seams.
+    taper=False: the edges moved whole, so the seams keep their lengths and the waist widens by the whole difference;
+    taper=True (Rafael 2026-12-08, for Carla's 1.39x gather): the side seams take the whole difference from the hip line
+    down and, at the waist, only what keeps the shell's finished waist at waist_floor_cm (the body's girth at the band
+    seam with its clearance and the minimum ease: the garment never squeezes, his rule of 2026-12-07), linearly between
+    (taper_side); then the seams are trued up (true_up_seams)."""
+    out = {}
+    keep = 0.0
+    before = copy.deepcopy(pieces)
+    if taper and waist_floor_cm is not None and dH > 0:
+        base = shell_waist(pieces, margin)
+        keep = min(1.0, max(0.0, (waist_floor_cm - base) / dH))
+        log.append("Cintura das pecas: base %.1f cm; o corpo pede pelo menos %.1f (costura do cos + folga da pele + 1 mm): "
+                   "a cintura fica com %.0f%% da diferenca de quadril" % (base, waist_floor_cm, keep * 100))
     for s in ("L", "R"):
         share, w = hip_shares(pieces, hip_line_cm, s)
         d = {n: dH / 2 * share[n] for n in SHORTS_PIECES}
         lat, fr, bk = pieces["Lateral_" + s], pieces["Dianteiro_" + s], pieces["Traseiro_" + s]
-        move(lat, {e: (outward(lat, e) * d["Lateral_"] / 2, 0.0) for e in ("back", "waist_back", "front", "hem")})
-        move(fr, {e: (outward(fr, "side") * d["Dianteiro_"], 0.0) for e in ("side", "waist")})
-        move(bk, {e: (outward(bk, "side") * d["Traseiro_"], 0.0) for e in ("side", "hem")})
+        if taper:
+            for n, p in (("Dianteiro_", fr), ("Traseiro_", bk), ("Lateral_", lat)):
+                top = side_top_y(p, n)
+                dd = d[n] / 2 if n == "Lateral_" else d[n]
+                for edge, top_is_start in SIDE_SEAMS[n]:
+                    taper_side(p, edge, top_is_start, dd, hip_line_cm, top, keep)
+            true_up_seams(pieces, before, s, log)
+        else:
+            move(lat, {e: (outward(lat, e) * d["Lateral_"] / 2, 0.0) for e in ("back", "waist_back", "front", "hem")})
+            move(fr, {e: (outward(fr, "side") * d["Dianteiro_"], 0.0) for e in ("side", "waist")})
+            move(bk, {e: (outward(bk, "side") * d["Traseiro_"], 0.0) for e in ("side", "hem")})
         out[s] = d
         if s == "L":
             log.append("Quadril: %+.1f cm repartidos entre as pecas pela largura na linha do quadril (%.1f cm abaixo do alto da lateral): "
@@ -364,8 +474,10 @@ def share_hip(pieces, dH, hip_line_cm, log):
     return out
 
 
-def alter_shorts(pieces, body, base, ficha, log, margin, hip_line_cm, medida=None):
-    """medida: the size measure when it is not the glute girth (ficha_shorts.medida_do_tamanho, Rafael 2026-12-08)."""
+def alter_shorts(pieces, body, base, ficha, log, margin, hip_line_cm, medida=None, waist_floor_cm=None):
+    """medida: the size measure when it is not the glute girth (ficha_shorts.medida_do_tamanho, Rafael 2026-12-08).
+    waist_floor_cm: the least finished waist the body takes (the taper's floor; ficha_shorts.py gives it from the band seam
+    ring of medir_linhas_shorts.py)."""
     dH = (body["hip"] if medida is None else medida) - base["hip"]
     g = ficha["gancho"]
     base_rise = garment_rise(pieces, margin) - g["folga_gancho_cm"]
@@ -378,7 +490,10 @@ def alter_shorts(pieces, body, base, ficha, log, margin, hip_line_cm, medida=Non
         lengthen(p, top_y(p) - drop / 2, dR, keep="top")
     log.append("Gancho: %+.1f cm numa linha %.1f cm abaixo da cintura, em todas as pecas" % (dR, drop / 2))
     # 2. hip, over every piece (Rafael 2026-12-07)
-    share_hip(pieces, dH, hip_line_cm, log)
+    share_hip(pieces, dH, hip_line_cm, log, taper=ficha.get("quadril_na_cintura") == "afunila", waist_floor_cm=waist_floor_cm,
+              margin=margin)
+    if ficha.get("quadril_na_cintura") == "afunila":
+        log.append("Quadril afunilado ate a cintura (Rafael 2026-12-08): a cintura das pecas so alarga o que o corpo pede")
     # 3. crotch extensions, the inseam parallel
     ext = ficha["extensao_do_gancho"]
     for s in ("L", "R"):
