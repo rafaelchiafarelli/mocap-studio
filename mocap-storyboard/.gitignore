@@ -1,5 +1,9 @@
-# model weights never go in git (mocap-workflow: large binaries stay out)
-models/**/*.safetensors
-models/**/*.ckpt
-models/**/*.bin
-models/**/*.pth
+# outputs never go in git: renders, scenes and page drafts go to the film root
+# (e.g. G:\Yara\storyboard\); mocap-workflow: large binaries stay out
+*.png
+*.jpg
+*.blend
+*.blend1
+*_pontos.json
+*.svg
+mpfb2/
