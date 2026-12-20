@@ -10,6 +10,13 @@ hardware**, and measure whether the cameras are the bottleneck. Cameras sit
 behind an interface (`CameraSource`, a registry per source kind) so other
 image sources can be added later without touching the rest.
 
+## Refocus (2026-12-20)
+
+The script writer is the main line and the storyboard second; capture,
+character, audio and pre-production agents are parked. Each part's state
+is in `README.md`, "Where each part stands". The sections below are the
+record from before.
+
 ## Where things stand (2026-11-03)
 
 - **Faces are the major open problem** and a requirement. Rafael is reconsidering the
