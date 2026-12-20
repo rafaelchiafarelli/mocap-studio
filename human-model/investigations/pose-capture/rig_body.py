@@ -1,12 +1,12 @@
 """Step 2 of the pose-capture investigation: gives Rafael's MPFB body (object `Human`, no rig) MPFB's Rigify metarig, in place.
 
-    python3 human-model/blender_run.py --blend BODY.blend human-model/investigations/pose-capture/rig_body.py OUT.blend CHECK_DIR [--dq]
+    python3 human-model/blender_run.py --blend BODY.blend human-model/investigations/pose-capture/rig_body.py OUT.blend CHECK_DIR [--sem-dq]
 
 The body is not rebuilt from a recipe: MPFB fits the rig to the mesh as it is, shape keys included, so the body stays exactly his.
 The rig is named HM_rig and the body HM_body, as `blender/clean_body.py` does, so `blender/body_drive.py` can key it.
 MPFB's twist groups (DEF-upper_arm/forearm/thigh/shin.<side>.001) get their twist bones (ossos_torcao.py); the eyeballs'
 orphan groups are merged into the head.
---dq: Preserve Volume (dual quaternion) on MPFB's main Armature modifier; off by default (today's skinning).
+Preserve Volume (dual quaternion) is on in MPFB's main Armature modifier by default (Rafael, 2026-12-08); --sem-dq turns it off.
 CHECK_DIR gets rig_report.json (bones, twist bones and the vertices each moves, the elbow, wrist, knee and ankle
 sections of ossos_torcao.cross_sections), stills at rest and in a test pose (arms up, one knee bent, trunk turned), and
 close-ups of the left forearm or shin in each section test: today's merge against twist bones with the twist spread,
@@ -23,7 +23,7 @@ from mathutils import Vector
 
 a = hb.args()
 out, check = a[0], a[1]
-DQ = "--dq" in a[2:]
+DQ = "--sem-dq" not in a[2:]
 addon_utils.enable("rigify", default_set=True)
 from bl_ext.user_default.mpfb.services.humanservice import HumanService
 
@@ -48,7 +48,7 @@ report = {"bones": len(rig.data.bones), "merged_orphan_weights": merged, "orphan
           "twist_bones": {n: {"vertices": c, "follows": rig.pose.bones[n].constraints[ot.TWIST_CONSTRAINT].subtarget,
                               "share": ot.SHARES[n[4:].split(".")[0]][1]} for n, c in ot.twist_vertex_counts(body, twist).items()},
           "spread": {d: {"segment": g, "segment_bone": a, "twist_bone": b} for d, (g, a, b) in ot.SPREAD.items()},
-          "dq": {"on": DQ, "default": False, "what": "Preserve Volume on MPFB's main Armature modifier (--dq); "
+          "dq": {"on": DQ, "default": True, "what": "Preserve Volume on MPFB's main Armature modifier (off with --sem-dq); "
                  "MPFB's 'Armature PV' keeps it on the fingers either way"},
           "sections": ot.cross_sections(body, rig),
           "bone_names": [b.name for b in rig.data.bones]}

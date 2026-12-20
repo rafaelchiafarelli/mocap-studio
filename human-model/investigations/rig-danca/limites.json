@@ -1,0 +1,27 @@
+{
+ "_sobre": "Anatomical joint limits, in degrees, counted from the anatomical neutral (standing, arms at the sides, palms towards the thighs, feet forward), per corpo-molas task 2. Where sources disagree the smaller range is kept. Ball joints (shoulder, hip) and the wrist and ankle are limited as a swing (an ellipse per quadrant between the two motions of each axis) plus a twist about the segment; elbow and knee as one-way hinges. limites.py reads this file; drive_controls.py projects every frame into it; rig_controls.py writes the same numbers as constraints for animating by hand.",
+ "_fontes": {
+  "aaos_hendriks": "AAOS reference values as tabulated in Hendriks et al. 2020, PRS Global Open 8(6), supplementary table (cdn-links.lww.com/permalink/prsgo/b/prsgo_8_6_2020_04_17_hendriks_gox-d-20-00155r2_sdc1.pdf): shoulder flexion 180, extension 60, abduction 180; hip flexion 120, extension 20, abduction 40, adduction 20; ankle dorsiflexion 20; neck flexion 45, extension 45, rotation 60, lateral flexion 45. That table notes AAOS gives no shoulder adduction.",
+  "aaos_texto": "AAOS values as commonly quoted in textbooks, not checked in a source this session: shoulder internal rotation 70, external rotation 90; hip internal and external rotation 45; knee flexion 135; elbow flexion 150; ankle plantarflexion 50, inversion 35, eversion 15; thoracolumbar extension 25.",
+  "maos": "pose-capture/maos.json 'limites' (wrist 75/70 flexion/extension, 20/30 radial/ulnar, forearm rotation 80 each way; fingers MCP 80, PIP 90, DIP 65; thumb MCP 50, IP 80) with its own sources.",
+  "rig_controls": "Values that were by eye in rig_controls.py before this task (elbow 145, chest on the hips 35/30/45), kept where smaller than the textbook."
+ },
+ "ombro": {"flexao": 180, "extensao": 60, "abducao": 180, "aducao": 45, "rotacao_interna": 70, "rotacao_externa": 90,
+           "_fonte": "aaos_hendriks; rotations aaos_texto; adduction 45 by eye across the front (AAOS has none)"},
+ "quadril": {"flexao": 120, "extensao": 20, "abducao": 40, "aducao": 20, "rotacao_interna": 45, "rotacao_externa": 45,
+             "_fonte": "aaos_hendriks; rotations aaos_texto"},
+ "cotovelo": {"flexao": 145, "hiperextensao": 5, "_fonte": "rig_controls (145) under aaos_texto (150); 5 past straight as before"},
+ "joelho": {"flexao": 135, "hiperextensao": 5, "_fonte": "aaos_texto (135, was 140 by eye)"},
+ "punho": {"flexao": 75, "extensao": 70, "radial": 20, "ulnar": 30, "pronacao": 80, "supinacao": 80,
+           "_fonte": "maos; pronation and supination are the forearm's turn, limited at the wrist because the twist bones spread the hand's turn along the forearm"},
+ "tornozelo": {"dorsiflexao": 20, "plantiflexao": 50, "inversao": 35, "eversao": 15, "rotacao_interna": 30, "rotacao_externa": 30,
+               "_fonte": "aaos_hendriks (dorsiflexion), aaos_texto (the rest); the rotation is the foot turning about the shin, which the twist bones spread along it: tibial rotation with the knee bent, by eye from textbook 20-40"},
+ "tronco": {"flexao": 35, "extensao": 25, "inclinacao": 30, "rotacao": 45,
+            "_fonte": "the chest on the hips: rig_controls (35, 30, 45 by eye) under the thoracolumbar textbook (80 flexion, 35 side bend, 45 rotation); extension aaos_texto 25"},
+ "pescoco": {"flexao": 45, "extensao": 45, "inclinacao": 45, "rotacao": 60,
+             "_fonte": "aaos_hendriks; split evenly between the neck and head controls"},
+ "dedos": {"mcp": [0, 80], "pip": [0, 90], "dip": [0, 65], "afastamento": 20, "dip_de_pip": 0.67,
+           "_fonte": "maos; spread (MCP abduction) 20 each way and DIP at 2/3 of PIP: textbook order, by eye"},
+ "polegar": {"cmc_atravessa": [0, 45], "mcp": [0, 50], "ip": [0, 80],
+             "_fonte": "maos (MCP, IP); across the palm at the CMC by eye (AAOS palmar abduction 70)"}
+}

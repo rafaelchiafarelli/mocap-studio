@@ -1,0 +1,9 @@
+{
+ "_sobre": "Hand poses as values of the hand controls (corpo-molas task 3): curl per finger (0 open, 1 fist), spread (0 together, 1 = limites.json 'afastamento'), thumb across the palm and thumb curl (0 to 1). 'relaxada' is every take's default (the two-camera capture has no hands). Values by eye.",
+ "relaxada": {"indicador": 0.25, "medio": 0.3, "anelar": 0.35, "minimo": 0.4, "afastamento": 0.1, "polegar_atravessa": 0.2, "polegar_dobra": 0.2},
+ "aberta": {"indicador": 0.0, "medio": 0.0, "anelar": 0.0, "minimo": 0.0, "afastamento": 1.0, "polegar_atravessa": 0.0, "polegar_dobra": 0.0},
+ "punho_fechado": {"indicador": 1.0, "medio": 1.0, "anelar": 1.0, "minimo": 1.0, "afastamento": 0.0, "polegar_atravessa": 0.8, "polegar_dobra": 0.7},
+ "apontar": {"indicador": 0.0, "medio": 1.0, "anelar": 1.0, "minimo": 1.0, "afastamento": 0.0, "polegar_atravessa": 0.7, "polegar_dobra": 0.6},
+ "pinca": {"indicador": 0.55, "medio": 0.3, "anelar": 0.35, "minimo": 0.4, "afastamento": 0.0, "polegar_atravessa": 0.8, "polegar_dobra": 0.35},
+ "segurar": {"indicador": 0.6, "medio": 0.6, "anelar": 0.6, "minimo": 0.6, "afastamento": 0.1, "polegar_atravessa": 0.5, "polegar_dobra": 0.4}
+}
