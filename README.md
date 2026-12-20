@@ -35,6 +35,83 @@ Diagrams: [`docs/diagrams/architecture.drawio`](docs/diagrams/architecture.drawi
 (P1–P5 with every step's inputs and outputs) and
 [`docs/diagrams/film-workflow.drawio`](docs/diagrams/film-workflow.drawio) (a film from script to delivery).
 
+## Where each part stands (milestone 2026-12-20)
+
+On 2026-12-20 Rafael refocused the project: **the script writer is the main
+line, the storyboard is second, everything else is parked**. Every branch
+with work on it was merged into `dev` of each repository that day (no
+release); this is the point to continue from. What each part found and
+decided:
+
+**Writer** ([`mocap-writer`](mocap-writer)) — *main line.* The part that
+moved most, and Rafael's strength. A Trelby fork that writes Fountain and
+keeps the film as a folder of checked records: permanent scene numbers, PDF
+import, the film bible (sets, characters, props, wardrobe), annotations and
+shots outside the text, acts, front matter, pt-BR spell checking, Sync to
+spec for agents. 11 initiatives done, 0 open bugs, tests green. Opens on
+Windows from a desktop shortcut (`docker/windows-shortcut.sh`). Found on
+2026-12-20: no autosave and no backup copy. Most gates were waived, so it
+still has to prove itself on real scripts. Plan:
+`mocap-writer/initiatives/README.md`, "Plan from 2026-12-20".
+
+**Storyboard** ([`mocap-previz`](mocap-previz), and
+[`mocap-storyboard/`](mocap-storyboard/README.md) here) — *second.*
+Reasonable results that need a lot of work. What worked: a comic-panel
+test (`mocap-previz/yara/`): a Blender scene built by script from the MPFB2
+base mesh, rendered, then inked by a script (line, tones, hatching), plus a
+2D draft of a five-panel page. Open there: skin too smooth, jagged brows,
+props too clean, empty backgrounds, and the hard test: a bare face that
+talks. That folder is film material inside a repository and holds
+renders and a `.blend` in git: both break the workflow rules and are to be
+moved to the film root when the storyboard work is planned. An earlier
+SDXL + ComfyUI attempt (`mocap-storyboard/`) never rendered (its weights
+were failed downloads) and conflicts with previz's rule of no AI-made
+images.
+
+**Capture** ([`mocap-capture`](mocap-capture),
+[`mocap-camera-app`](mocap-camera-app), [`mocap-extract`](mocap-extract),
+[`mocap-adapt`](mocap-adapt), [`mocap-sync-fw`](mocap-sync-fw),
+[`mocap-contracts`](mocap-contracts), `camera-stream-eval/`) — *parked.*
+The architecture is built (tablets streaming to a recorder PC, per-file
+hand-off over Harpia, FreeMoCap/MediaPipe on the RTX 4080), but results
+were never good enough to believe in the technology: calibration failed on
+the real tablets, so the MVP shot (`MVP-plan.md`) stopped at step 2, and
+the body motion that did come through looked non-human. Floors in a
+reconstruction never tilt: a slope is shear, to be removed, not rotated.
+
+**Character** ([`human-model/`](human-model/CLAUDE.md), `initiatives/`
+faces, corpo-molas, roupas-parametricas, controles-animador, animation-face)
+— *parked.* Far more complex than expected and short of the mark every
+time. Learned: nobody on the team sculpts, so characters are parametric
+(MPFB2 presets for shape); faces are the major unsolved problem, and the
+best tool so far is mouth faders driven from the actor (no AI-made final
+face pixels); full anatomy and tetrahedral tissue simulation were too heavy
+and were pruned on 2026-12-07 (tag `arquivo/modelo-humano-2026-12-07`); the
+failure was mostly motion, not shape; body parts should touch and yield,
+and a simple physical model beats stacks of pose rules. Last state: the
+MPFB body on springs with joint limits, twist bones and controlled hands
+(corpo-molas, tasks 1-3 done), and garments cut from 2D patterns, dressed
+at rest and bound to the armature (roupas-parametricas).
+
+**Audio** ([`mocap-audio`](mocap-audio)) — *parked.* Almost good: local
+generation (ACE-Step 1.5 for music) runs well on the RTX 4080, with a local
+UI. The blocker: every request is a new one-shot generation, so a small
+spot of a piece can never be adjusted while the rest stays. Anything
+picked up again starts from that.
+
+**Blender and MIDI control surfaces** ([`mocap-blender`](mocap-blender)
+`control_surface/`) — *moving, slowly; not in focus.* A Blender extension
+that makes the DJ-Tech 4-Mix (and the SMC-PAD and SMC-Mixer) part of
+Blender's interface: buttons run operators, LEDs show Blender's state, the
+pad rules live in a mapping file Rafael edits. Works on the hardware;
+Rafael's hardware run of the latest (direction/editing) is still pending.
+
+**Pre-production agents** ([`mocap-preprod`](mocap-preprod),
+[`mocap-dashboard`](mocap-dashboard)) — *parked.* Agents that read the
+writer's film root and propose a readiness brief, worklist and specialist
+memos for the creator to decide. They spend more tokens than Rafael can pay
+for. The writer's side (`workflow-link`) waits with them.
+
 ## Repositories
 
 | Repository | Runs on | Pipeline stage | What it does |
@@ -74,6 +151,7 @@ after cloning.
 | [`initiatives/`](initiatives) | this repo's own plan: **the human model (current priority)**, the faces problem, versioning, environment bootstrap, per-take CLI, camera study |
 | [`human-model/`](human-model/CLAUDE.md) | the human model: first pass done. Read [`human-model/docs/`](human-model/docs/README.md) |
 | [`experiments/`](experiments) | face experiments, kept so results can be repeated; not pipeline code |
+| [`mocap-storyboard/`](mocap-storyboard/README.md) | the parked SDXL storyboard attempt, saved 2026-12-20; never rendered |
 | [`camera-stream-eval/`](camera-stream-eval) | the tool that decides whether an Android device is good enough as a STREAM camera (one command, PASS/WARN/FAIL report) |
 
 ## How work is organized
