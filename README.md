@@ -54,19 +54,17 @@ Windows from a desktop shortcut (`docker/windows-shortcut.sh`). Found on
 still has to prove itself on real scripts. Plan:
 `mocap-writer/initiatives/README.md`, "Plan from 2026-12-20".
 
-**Storyboard** ([`mocap-previz`](mocap-previz), and
-[`mocap-storyboard/`](mocap-storyboard/README.md) here) — *second.*
-Reasonable results that need a lot of work. What worked: a comic-panel
-test (`mocap-previz/yara/`): a Blender scene built by script from the MPFB2
-base mesh, rendered, then inked by a script (line, tones, hatching), plus a
-2D draft of a five-panel page. Open there: skin too smooth, jagged brows,
-props too clean, empty backgrounds, and the hard test: a bare face that
-talks. That folder is film material inside a repository and holds
-renders and a `.blend` in git: both break the workflow rules and are to be
-moved to the film root when the storyboard work is planned. An earlier
-SDXL + ComfyUI attempt (`mocap-storyboard/`) never rendered (its weights
-were failed downloads) and conflicts with previz's rule of no AI-made
-images.
+**Storyboard** ([`mocap-storyboard/`](mocap-storyboard/README.md)) —
+*second.* Reasonable results that need a lot of work. Its own folder here
+since 2026-12-20 (a repository if it gets really good); it took storyboard
+generation over from `mocap-previz`, which stays without it. What worked: a
+comic-panel test: a Blender scene built by script from the MPFB2 base mesh,
+rendered, then inked by a script (line, tones, hatching), plus a 2D draft
+of a five-panel page; scripts here, scene and renders in the film root.
+Open: skin too smooth, jagged brows, props too clean, empty backgrounds,
+and the hard test, a bare face that talks. The scripts are still written
+for that one scene. An earlier SDXL + ComfyUI attempt, replaced the same
+day, never rendered (its weights were failed downloads).
 
 **Capture** ([`mocap-capture`](mocap-capture),
 [`mocap-camera-app`](mocap-camera-app), [`mocap-extract`](mocap-extract),
@@ -127,7 +125,7 @@ for. The writer's side (`workflow-link`) waits with them.
 | [`mocap-audio`](mocap-audio) | processing PC | film sound | local audio/score exploration stack |
 | [`mocap-dashboard`](mocap-dashboard) | workstation (local web app) | whole film lifecycle | workflow dashboard: film state, work packages, agent runs (Python backend, React UI) |
 | [`mocap-writer`](mocap-writer) | workstation | film pre-production | script editor: a fork of Trelby that writes Fountain and keeps the film bible |
-| [`mocap-previz`](mocap-previz) | workstation (Blender, headless) | film pre-production → production | script → shot list → 3D blocking → layered SVG storyboard |
+| [`mocap-previz`](mocap-previz) | workstation (Blender, headless) | film pre-production → production | script → shot list → 3D blocking; storyboard generation moved to `mocap-storyboard/` (2026-12-20) |
 
 **Project, workhorse, film.** These repositories are the **project**: the
 code and agents. The **workhorse** is the workflow they implement, which takes
@@ -151,7 +149,7 @@ after cloning.
 | [`initiatives/`](initiatives) | this repo's own plan: **the human model (current priority)**, the faces problem, versioning, environment bootstrap, per-take CLI, camera study |
 | [`human-model/`](human-model/CLAUDE.md) | the human model: first pass done. Read [`human-model/docs/`](human-model/docs/README.md) |
 | [`experiments/`](experiments) | face experiments, kept so results can be repeated; not pipeline code |
-| [`mocap-storyboard/`](mocap-storyboard/README.md) | the parked SDXL storyboard attempt, saved 2026-12-20; never rendered |
+| [`mocap-storyboard/`](mocap-storyboard/README.md) | the storyboard line: Blender scene by script, render, ink by script (since 2026-12-20; outputs go to the film root) |
 | [`camera-stream-eval/`](camera-stream-eval) | the tool that decides whether an Android device is good enough as a STREAM camera (one command, PASS/WARN/FAIL report) |
 
 ## How work is organized

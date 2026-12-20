@@ -1,23 +1,70 @@
-# mocap-storyboard — SDXL storyboard attempt (parked)
+# mocap-storyboard — comic panels and storyboard frames without drawing by hand
 
-Saved as found on 2026-12-20 so the work is not lost. **It never rendered a
-frame**: the files under `models/` were 179 KB HTML pages (failed downloads,
-not weights), so ComfyUI had nothing to load. Weights are git-ignored.
+The storyboard line of Mocap Studio (second after the writer, Rafael,
+2026-12-20). A dedicated folder for now; if it gets really good it becomes
+its own repository. It replaced, on 2026-12-20, the parked SDXL + ComfyUI
+attempt that was here (it never rendered; in git history:
+`git log -- mocap-storyboard`), and took over storyboard generation from
+`mocap-previz`, where the first test was made (`yara/`, 2026-12-20).
 
-What it was meant to do (2026-12-13):
+**How it works:** a 3D scene built by script in Blender from the MPFB2 base
+mesh, rendered, then inked by a script (line, tones, hatching). No
+AI-generated images.
 
-- `claude-skill/claude-compiler.md` — a prompt for an agent that reads the
-  writer's film root (`bible/scene-index.json`, one scene's lines, its
-  annotations and bible items) and writes `storyboard/shots/scene-<n>.json`.
-- `src/schema.py` — that shot file as a pydantic model (`mocap-storyboard/v1`).
-- `src/blender_blocking.py` — Blender script: camera + proxy actors, depth pass.
-- `src/render_pipeline.py` — sends the depth pass to ComfyUI (SDXL + depth
-  ControlNet + IP-Adapter) and saves the image under `storyboard/renders/`.
-- `src/board_index.py`, `src/export_board.py` — index of the boards, HTML board.
-- `docker/` — image with Blender 5.2.2 and ComfyUI v0.3.10; `run.sh <film-root> [scene]`.
+**Where the outputs go:** to the film root, never here. The first test's
+scene, renders, inked version and page draft are in `G:\Yara\storyboard\`
+(`/mnt/g/Yara/storyboard/`: `cenas/`, `imagens/`).
 
-Conflicts with standing rules, to settle before reviving it: `mocap-previz`
-says "no AI-generated images"; ComfyUI is reached over HTTP, not Harpia; it
-lives at the root of `mocap-studio` instead of its own repository. The
-storyboard work that gave results is in `mocap-previz` (`yara/`, Blender
-render + ink), see the root `README.md`.
+## Files
+
+- `scripts/close_cena.py` — builds the close-up scene from scratch (MPFB2
+  base mesh, helmet, lights, camera), renders it with Cycles and writes,
+  beside the render, a `_pontos.json` with where the eyes and mouth are in
+  the image; saves the `.blend` if a fifth argument is given.
+  `python3 close_cena.py <width> <height> <samples> <out.png> [scene.blend]`
+- `scripts/tinta.py` — inks a render: line, tones, hatching; the points
+  file keeps eyes and mouth closer to the render.
+  `python3 tinta.py <render.png> <pontos.json> <out.png>`
+- `scripts/rascunho_pagina.py` — 2D draft of a five-panel page as SVG.
+  `python3 rascunho_pagina.py [out.svg]`
+
+## How to run
+
+```bash
+pip install bpy==5.2.2 opencv-python-headless numpy
+
+# MPFB2 mesh and targets (CC0)
+git clone --depth 1 https://github.com/makehumancommunity/mpfb2.git
+export MPFB_DATA=$PWD/mpfb2/src/mpfb/data
+
+cd mocap-storyboard/scripts
+out=/mnt/g/Yara/storyboard
+python3 close_cena.py 1560 768 90 $out/imagens/close.png $out/cenas/close.blend
+python3 tinta.py $out/imagens/close.png $out/imagens/close_pontos.json $out/imagens/close_tinta.png
+```
+
+Without a GPU, 1560 × 768 at 90 samples takes about 6 minutes.
+
+## State (2026-12-20)
+
+First test: the close-up of panel 4 of a test page (the page's sheet:
+cameras, light, palette, objects per panel, in a private claude.ai
+artifact, https://claude.ai/artifact/MGSre9rTJyfFvHrResFE9b). Order:
+panel 5, panel 4, then the rest only if the close-up convinces.
+
+Open:
+- Skin too smooth in the inked version: marks are missing (dark circles,
+  a mole, a scar).
+- Jagged eyebrows in the ink.
+- Helmet too new: scratches, a sticker, her name.
+- Empty cabin background.
+- Next hard test: a bare face, talking.
+
+## Key facts / gotchas
+
+- The scripts are still made for that one scene (the character, helmet
+  and page are written into them): film material in the repository,
+  accepted for now (Rafael, 2026-12-20); a neutral, reusable version is
+  the work to plan.
+- Not under the `mocap-workflow` stack yet: `pip install` on the host, no
+  Dockerfile or lockfile, no tests. MPFB2's data is CC0; `bpy` is GPL.
