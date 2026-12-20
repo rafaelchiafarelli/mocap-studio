@@ -1,0 +1,21 @@
+services:
+  mocap-storyboard:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: mocap-storyboard:v1
+    container_name: mocap_storyboard
+    ports:
+      - "127.0.0.1:8188:8188"
+    volumes:
+      - ../src:/workspace/src:ro
+      - ../models:/opt/ComfyUI/models
+      - ${FILM_ROOT:-/tmp/mocap-empty-film}:/film:rw
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    restart: unless-stopped

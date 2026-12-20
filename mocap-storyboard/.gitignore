@@ -1,0 +1,5 @@
+# model weights never go in git (mocap-workflow: large binaries stay out)
+models/**/*.safetensors
+models/**/*.ckpt
+models/**/*.bin
+models/**/*.pth
