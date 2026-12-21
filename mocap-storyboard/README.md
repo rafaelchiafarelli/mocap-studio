@@ -68,6 +68,10 @@ Only what changed is redone, and a `.blend` edited by hand is never rebuilt.
   character, prop or mark of the set; Portuguese or English), point of view
   and lens. What has no piece enters as a mannequin or a labelled box.
 - `scripts/storyboard.py` — runs both and the line engine, and writes the page.
+- `scripts/pecas_banco.py` — `pecas.json` to the storyboard's tables of the film
+  database and back, nothing dropped in silence. Not used by the engine yet
+  (`film-database/storyboard-tables/4`); needs the `mocap-contracts` that has
+  the tables.
 - `<film root>/storyboard/pecas.json` — the film's own table: which `.blend`
   is which bible item, the set's marks and light states, the film's defaults.
 
