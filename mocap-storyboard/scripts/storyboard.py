@@ -1,12 +1,14 @@
-"""The film's storyboard from the shots marked in the writer. No AI, no tokens.
+"""The film's storyboard from its shots. No AI, no tokens.
 
-python3 storyboard.py <film root> [--cena 1 ...] [--tudo]
+python storyboard.py <film root> [--cena 1 ...] [--tudo]
 
-For each shot annotation: storyboard/cenas/<scene>_S<n>.blend, then
+For each shot: storyboard/cenas/<scene>_S<n>.blend, then
 storyboard/quadros/<scene>_S<n>.svg and .png, and storyboard/storyboard.html
 with all of them in story order. Only what changed is redone (--tudo: all).
 A .blend edited by hand is never rebuilt: it is only drawn again.
-Never writes outside <film root>/storyboard/.
+Never writes outside <film root>/storyboard/, but for the drawings' records in
+the film's database; a film with no database yet has them in estado.json.
+Runs on Windows; from WSL only while the film has no database.
 """
 import argparse
 import hashlib
@@ -24,19 +26,24 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 CONTRACTS = Path(os.environ.get("MOCAP_CONTRACTS", HERE.parents[1] / "mocap-contracts"))
 sys.path[:0] = [str(HERE), str(CONTRACTS), str(CONTRACTS / "gen" / "python")]
-BLENDER = os.environ.get("BLENDER", "/mnt/g/mocap-studio-downloads/apps/blender/5.2.2/blender-5.2.2-windows-x64/blender.exe")
-import planos  # noqa: E402  (needs the contracts on the path)
+WINDOWS = os.name == "nt"
+BLENDER = os.environ.get("BLENDER", ("G:/" if WINDOWS else "/mnt/g/") + "mocap-studio-downloads/apps/blender/5.2.2/blender-5.2.2-windows-x64/blender.exe")
+import mocap_contracts as mc  # noqa: E402  (needs the contracts on the path)
+from mocap_contracts import db  # noqa: E402
+from mocap_contracts.storyboard import outdated  # noqa: E402
+
+import planos  # noqa: E402
 
 
 def path_for_blender(p):
-    if not BLENDER.endswith(".exe"):
+    if WINDOWS or not BLENDER.endswith(".exe"):
         return str(p)
     return subprocess.run(["wslpath", "-w", str(p)], capture_output=True, text=True, check=True).stdout.strip()
 
 
 def blender(*args, script, tail):
     cmd = [BLENDER, "-b", *args, "--factory-startup", "--python-exit-code", "1", "--python", path_for_blender(HERE / script), "--", *tail]
-    r = subprocess.run(cmd, capture_output=True, text=True, errors="replace", cwd=HERE if not BLENDER.endswith(".exe") else "/mnt/c")
+    r = subprocess.run(cmd, capture_output=True, text=True, errors="replace", cwd="/mnt/c" if not WINDOWS and BLENDER.endswith(".exe") else HERE)
     if r.returncode:
         raise RuntimeError("\n".join((r.stdout + r.stderr).splitlines()[-12:]))
 
@@ -48,51 +55,128 @@ def digest(*parts):
     return h.hexdigest()
 
 
+def same_numbers(x):
+    """31 and 31.0 are one value: pecas.json has the first, the database the second."""
+    if isinstance(x, dict):
+        return {k: same_numbers(v) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [same_numbers(v) for v in x]
+    return float(x) if isinstance(x, int) and not isinstance(x, bool) else x
+
+
 def pieces_of(shot, board):
     found = re.findall(r'"arquivo": "([^"]+\.blend)"', json.dumps(shot, ensure_ascii=False))
     return [board / f for f in sorted(set(found)) if (board / f).exists()]
 
 
-def draw(shot, board, old, everything, keep):
-    """Returns (record, warnings, what was done)."""
+class StateFile:
+    """The drawings' records of a film with no database: storyboard/estado.json."""
+
+    def __init__(self, board):
+        self.path, self.lock = board / "estado.json", threading.Lock()
+        found = json.loads(self.path.read_text(encoding="utf-8")) if self.path.exists() else {}
+        self.known = {k: mc.from_json(mc.Drawing, json.dumps(v)) for k, v in found.items()}
+
+    def read(self, shot):
+        return self.known.get(shot)
+
+    def keep(self, drawing):
+        with self.lock:
+            self.known[drawing.shot] = drawing
+            new = self.path.with_suffix(".novo")
+            new.write_text(json.dumps({k: json.loads(mc.to_json(v)) for k, v in self.known.items()}, indent=1, ensure_ascii=False), encoding="utf-8")
+            new.replace(self.path)
+
+
+class StateTable:
+    """The drawings' records in the film's database. Opened for each use: the panels are made in several threads."""
+
+    def __init__(self, path):
+        self.path = path
+
+    def read(self, shot):
+        with db.open(self.path, program="storyboarder") as d:
+            return d.drawings.read(shot)
+
+    def keep(self, drawing):
+        with db.open(self.path, program="storyboarder") as d, d.group():
+            seen = d.drawings.read(drawing.shot)
+            d.drawings.update(drawing, seen=seen) if seen else d.drawings.create(drawing)
+
+
+def builds(name):
+    """Whether an input of a drawing changes the scene itself, not only its lines."""
+    return name in ("shot", "builder") or name.startswith("piece:")
+
+
+def draw(shot, board, state, everything):
+    """Returns (warnings, what was done)."""
     name = shot["arquivo"]
     blend, svg = board / "cenas" / f"{name}.blend", board / "quadros" / f"{name}.svg"
+    png = svg.with_suffix(".png")
+    in_film = lambda p: p.relative_to(board.parent).as_posix()
     warn, done = list(shot["avisos"]), []
-    spec = digest(json.dumps(shot, sort_keys=True), HERE / "monta_quadro.py")
-    by_hand = blend.exists() and digest(blend) != old.get("blend")
+    old = state.read(shot["id"]) or mc.Drawing(shot=shot["id"])
+    tremor = bool(re.search(r"\btrem|\bshak", planos.plain(shot["descricao"])))
+    seen_in_it = {k: v for k, v in shot.items() if k not in ("nome", "trecho", "descricao", "avisos")}
+    now = {"shot": digest(json.dumps(same_numbers(seen_in_it), sort_keys=True)), "builder": digest(HERE / "monta_quadro.py"),
+           "lines": digest(HERE / "traco_blender.py", HERE / "traco_svg.py"), "motion": digest(shot["movimento"], tremor)}
+    now |= {f"piece:{in_film(p)}": digest(p) for p in pieces_of(shot, board)}
+    made = blend.with_name(name + ".montando.blend")
+    if made.exists():  # a run cut short: its scene takes the name now, if the one there is still the one it saw
+        if digest(made) == old.blend_hash and (not blend.exists() or digest(blend) == old.inputs.get("scene")):
+            made.replace(blend)
+        else:
+            made.unlink()
+    by_hand = blend.exists() and digest(blend) != old.blend_hash
+    new = mc.Drawing(shot=shot["id"], blend=in_film(blend), svg=in_film(svg), png=in_film(png), warnings=old.warnings,
+                     edited_by_hand=mc.Flag.Value("FLAG_ON" if by_hand else "FLAG_OFF"))
+    if old.HasField("blend_hash"):
+        new.blend_hash = old.blend_hash  # a hand-edited scene keeps it, so it stays recognised as one
     with tempfile.TemporaryDirectory(prefix="quadro_") as tmp:
         tmp = Path(tmp)
         if by_hand:
-            warn.append("o .blend foi editado à mão: mantido como está" +
-                        (", mas o plano mudou no writer" if old.get("plano") != spec else ""))
-            warn += old.get("avisos_da_cena", [])
-            scene_warn = old.get("avisos_da_cena", [])
-            spec = old.get("plano")
-        elif everything or not blend.exists() or old.get("plano") != spec:
-            f, new = tmp / "plano.json", blend.with_name(name + ".montando.blend")
+            if old.HasField("blend_hash"):
+                changed = old.inputs.get("shot") != now["shot"]
+                warn.append("o .blend foi editado à mão: mantido como está" + (", mas o plano mudou" if changed else ""))
+            else:
+                warn.append("o .blend já existia e não tem registro: mantido como está; apague-o para montar de novo")
+            for k in ("shot", "builder"):  # still what the scene was built from
+                now.pop(k)
+                if k in old.inputs:
+                    now[k] = old.inputs[k]
+        elif everything or not blend.exists() or any(map(builds, outdated(old, now))):
+            f = tmp / "plano.json"
             f.write_text(json.dumps(shot, ensure_ascii=False), encoding="utf-8")
-            blender(script="monta_quadro.py", tail=[path_for_blender(f), path_for_blender(board), path_for_blender(blend.parent) + ("\\" if BLENDER.endswith(".exe") else "/") + new.name])
-            scene_warn = json.loads((tmp / "plano.avisos.json").read_text(encoding="utf-8"))
-            warn += scene_warn
+            blender(script="monta_quadro.py", tail=[path_for_blender(f), path_for_blender(board), path_for_blender(blend.parent) + ("\\" if BLENDER.endswith(".exe") else "/") + made.name])
+            del new.warnings[:]
+            new.warnings.extend(json.loads((tmp / "plano.avisos.json").read_text(encoding="utf-8")))
             done.append("montado")
             # recorded before it takes its name: a run cut short must not make it look edited by hand
-            old = {"plano": spec, "blend": digest(new), "avisos_da_cena": scene_warn}
-            keep(name, old)
-            new.replace(blend)
-        else:
-            scene_warn = old.get("avisos_da_cena", [])
-            warn += scene_warn
-        tremor = bool(re.search(r"\btrem|\bshak", planos.plain(shot["descricao"])))
-        drawing = digest(blend, *pieces_of(shot, board), HERE / "traco_blender.py", HERE / "traco_svg.py", shot["movimento"], tremor)
-        if everything or not svg.exists() or old.get("traco") != drawing:
+            new.blend_hash = digest(made)
+            new.inputs.update({k: v for k, v in now.items() if builds(k)})
+            if blend.exists():
+                new.inputs["scene"] = digest(blend)
+            state.keep(new)
+            made.replace(blend)
+        warn += new.warnings
+        now["scene"] = digest(blend)
+        if everything or done or not svg.exists() or not png.exists() or outdated(old, now):
             blender(path_for_blender(blend), script="traco_blender.py", tail=[path_for_blender(tmp)])
-            cmd = [sys.executable, str(HERE / "traco_svg.py"), str(tmp), str(svg), "--camera", shot["movimento"]]
+            cmd = [sys.executable, str(HERE / "traco_svg.py"), str(tmp), str(tmp / "quadro.svg"), "--camera", shot["movimento"]]
             subprocess.run(cmd + (["--tremor", "personagens"] if tremor else []), check=True, capture_output=True, text=True)
             import resvg_py
-            svg.with_suffix(".png").write_bytes(bytes(resvg_py.svg_to_bytes(svg_path=str(svg))))
+            image = bytes(resvg_py.svg_to_bytes(svg_path=str(tmp / "quadro.svg")))
+            for f, content in ((svg, (tmp / "quadro.svg").read_bytes()), (png, image)):  # whole or not at all
+                new_file = f.with_name(f.name + ".novo")
+                new_file.write_bytes(content)
+                new_file.replace(f)
             done.append("desenhado")
-    # a hand-edited scene keeps its old digest, so it stays recognised as one
-    return {"plano": spec, "blend": old.get("blend") if by_hand else digest(blend), "traco": drawing, "avisos_da_cena": scene_warn}, warn, done
+    new.inputs.clear()
+    new.inputs.update(now)
+    if new != old:
+        state.keep(new)
+    return warn, done
 
 
 def sheet(shots, notes, film, board):
@@ -118,12 +202,14 @@ def sheet(shots, notes, film, board):
 
 
 def main():
+    for f in (sys.stdout, sys.stderr):  # a Windows console or pipe may not take every letter
+        f.reconfigure(encoding="utf-8", errors="replace")
     a = argparse.ArgumentParser(description="Storyboard a partir dos planos marcados no writer")
     a.add_argument("filme")
     a.add_argument("--cena", nargs="*")
     a.add_argument("--tudo", action="store_true")
     a = a.parse_args()
-    film = planos.Film(a.filme)
+    film = planos.open_film(a.filme)
     board = film.root / "storyboard"
     (board / "quadros").mkdir(parents=True, exist_ok=True)
     (board / "cenas").mkdir(exist_ok=True)
@@ -133,33 +219,21 @@ def main():
     if not shots:
         print("Nenhum plano marcado. No writer: selecione um trecho, Ctrl+Shift+A, tipo Shot, OK.")
         return 0
-    f = board / "estado.json"
-    state = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+    state = StateTable(film.database) if film.database else StateFile(board)
     todo = [s for s in shots if not a.cena or s["cena"] in a.cena]
     notes, bad = {s["arquivo"]: s["avisos"] for s in shots}, 0
 
-    lock = threading.Lock()
-
-    def keep(name, record):
-        with lock:
-            state[name] = record
-            new = f.with_suffix(".novo")
-            new.write_text(json.dumps(state, indent=1, ensure_ascii=False), encoding="utf-8")
-            new.replace(f)
-
     def one(s):
         try:
-            record, warn, done = draw(s, board, state.get(s["arquivo"], {}), a.tudo, keep)
-            keep(s["arquivo"], record)
-            return record, warn, done
+            return *draw(s, board, state, a.tudo), False
         except (RuntimeError, subprocess.CalledProcessError) as e:
-            return None, [f"não foi desenhado: {getattr(e, 'stderr', None) or e}"], []
+            return [f"não foi desenhado: {getattr(e, 'stderr', None) or e}"], [], True
 
     with ThreadPoolExecutor(3) as pool:
-        for s, (record, warn, done) in zip(todo, pool.map(one, todo)):
+        for s, (warn, done, failed) in zip(todo, pool.map(one, todo)):
             notes[s["arquivo"]] = warn
-            bad += not record
-            print(f"{s['nome']}: {' e '.join(done) or ('ERRO' if not record else 'sem mudança')}", flush=True)
+            bad += failed
+            print(f"{s['nome']}: {' e '.join(done) or ('ERRO' if failed else 'sem mudança')}", flush=True)
             for w in warn:
                 print("   aviso:", w)
     sheet(shots, notes, film, board)

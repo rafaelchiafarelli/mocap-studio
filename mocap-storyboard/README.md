@@ -53,14 +53,21 @@ material named `*_luz` is drawn as lit. About 9 s per panel on the RTX 4080.
 
 ### From the writer's shots to the storyboard (2026-12-20)
 
-`python3 scripts/storyboard.py <film root> [--cena 1 ...] [--tudo]` draws every
-Shot annotation of the film. No AI, no tokens; about 5 s per panel. It writes
-only under `<film root>/storyboard/`: `cenas/<scene>_S<n>.blend`,
-`quadros/<scene>_S<n>.svg` and `.png`, `storyboard.html`, `estado.json`.
-Only what changed is redone, and a `.blend` edited by hand is never rebuilt.
+On Windows, `storyboard.bat <film root> [--cena 1 ...] [--tudo]` (made by
+`windows/install.sh`, see "Windows") draws every Shot annotation of the film.
+No AI, no tokens; about 3 s per panel, three at a time. It writes only under
+`<film root>/storyboard/`: `cenas/<scene>_S<n>.blend`,
+`quadros/<scene>_S<n>.svg` and `.png`, `storyboard.html`; and the drawings'
+records, in the film's database (`drawings`) or, for a film that has none, in
+`estado.json`. Only what changed is redone, a `.blend` edited by hand or with
+no record is never rebuilt, and a run cut short is finished by the next one.
 
-- `scripts/planos.py` — reads annotations, bible and scene index through
-  `mocap_contracts` (never writes) and resolves each shot. A Set direction
+- `scripts/planos.py` — reads the shots, bible, scenes and pieces from the film's
+  database, or from its files while it has no database, through
+  `mocap_contracts` (never writes), and resolves each shot. The same shots come
+  out of both. Only the database has the storyboard's own order, camera side,
+  subject, light state and variation. From WSL it refuses a database on a
+  Windows drive. A Set direction
   whose text names a light state changes the light from there to the end of
   the scene.
 - `scripts/monta_quadro.py` — in Blender: links the pieces, places the camera
@@ -69,9 +76,8 @@ Only what changed is redone, and a `.blend` edited by hand is never rebuilt.
   and lens. What has no piece enters as a mannequin or a labelled box.
 - `scripts/storyboard.py` — runs both and the line engine, and writes the page.
 - `scripts/pecas_banco.py` — `pecas.json` to the storyboard's tables of the film
-  database and back, nothing dropped in silence. Not used by the engine yet
-  (`film-database/storyboard-tables/4`); needs the `mocap-contracts` that has
-  the tables.
+  database and back, nothing dropped in silence; the engine reads the pieces
+  from the database through it.
 - `<film root>/storyboard/pecas.json` — the film's own table: which `.blend`
   is which bible item, the set's marks and light states, the film's defaults.
 
@@ -79,8 +85,23 @@ Not used yet: composition, grouping, focus, contrast, key direction, colour
 temperature, practicals, support, speed, path. Pose and emotion are not in
 the Shot form. A character with no `marca` stands at the set's first mark.
 
-Tests: `<venv>/bin/python -m pytest mocap-storyboard/tests`, with
-`MOCAP_CONTRACTS` naming a `mocap-contracts` checkout if the submodule is empty.
+Tests: `<venv>/bin/python -m pytest mocap-storyboard/tests` in WSL and
+`windows/test.sh` on Windows, with `MOCAP_CONTRACTS` naming a `mocap-contracts`
+checkout that has the film's tables if the submodule is empty.
+
+### Windows
+
+From WSL, with `MOCAP_CONTRACTS` as above:
+
+- `windows/install.sh` — puts the engine, `mocap-contracts` and a venv in
+  `%LOCALAPPDATA%\mocap-storyboard-dev\` and writes `storyboard.bat` there.
+  From then on it needs no WSL. Run it again after changing the engine.
+- `windows/test.sh [pytest args]` — the tests with the Windows Python, on a
+  copy of their own (`src\`), not the installed one (`app\`).
+- `windows/env.sh` — sourced by both: one venv per lockfile.
+- `requirements.in` → `requirements.lock`, hashed, for both systems: `uv pip
+  compile requirements.in --universal --python-version 3.12 --generate-hashes
+  --only-binary :all: -o requirements.lock`.
 
 ## How to run
 
@@ -122,11 +143,16 @@ Open:
   the work to plan.
 - `lineart_bake_strokes` bakes the scene's whole frame range; the engine
   narrows it to one frame, or every line comes out 250 times.
-- The storyboard has its own virtual environment, outside the repository
-  (`~/.local/share/mocap-storyboard/venv`, from `requirements.txt`, not hashed),
-  not Docker: it has to start the Windows Blender. Approved by Rafael on
-  2026-12-21, together with the move to native Windows (`DEPENDENCIES.md`).
-- Tests cover the shot reader only; the Blender side was checked by hand on a
-  copy of a film (2026-12-20).
-- Not under the `mocap-workflow` stack yet: `pip install` on the host, no
-  Dockerfile or lockfile, no tests. MPFB2's data is CC0; `bpy` is GPL.
+- The engine runs in a venv, not Docker: it has to start the Windows Blender
+  (approved by Rafael on 2026-12-21, `DEPENDENCIES.md`). In WSL:
+  `~/.local/share/mocap-storyboard/venv`.
+- The same scene drawn twice can differ (about 2% of the pixels in the one shot
+  measured, 2026-12-21), so drawings can't be compared by hash.
+- `monta_quadro.py`: a shot with no set and no subject has nothing to frame,
+  so medium and close-up come out the same.
+- The tests use stand-ins for Blender and the tracer. Checked by hand on a copy
+  of a film on 2026-12-21: files and database, a scene edited in Blender, runs
+  killed at eight moments.
+- The first scripts (`close_cena.py`, `tinta.py`, `rascunho_pagina.py`) are not
+  under the `mocap-workflow` stack: `pip install` on the host, no lockfile, no
+  tests. MPFB2's data is CC0; `bpy` is GPL.

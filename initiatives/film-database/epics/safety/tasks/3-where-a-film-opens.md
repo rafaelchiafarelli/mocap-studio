@@ -14,3 +14,4 @@
 
 **Notes:**
 - This reaches the agents' tool in `mocap-preprod`, which writes `workflow.sqlite` from Docker. It is parked; when it returns it must run on Windows or work on a copy.
+- The storyboard engine already refuses such a database by itself (`mocap-storyboard/scripts/planos.py`, `open_film`), reading included, since opening writes; it can use this task's refusal instead. An older program opening a newer database is already refused (`db.SCHEMA`, `DatabaseTooNew`).

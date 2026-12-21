@@ -78,8 +78,9 @@ def records(d):
     return out
 
 
-def data(found):
-    """The file's content. A variation or another attachment has no place in it: it raises."""
+def data(found, everything=False):
+    """The file's content. A variation or another attachment has no place in it:
+    it raises, or with `everything` it comes under `variacoes` and `acessorios`."""
     d = {}
     for m in found:
         if isinstance(m, mc.StoryboardSettings):
@@ -89,9 +90,13 @@ def data(found):
             if m.HasField("aspect_ratio"):
                 p["proporcao"] = m.aspect_ratio
         elif isinstance(m, mc.BoardPiece):
-            if m.HasField("variation") or any(a.name != HAND for a in m.attachments):
+            if not everything and (m.HasField("variation") or any(a.name != HAND for a in m.attachments)):
                 raise ValueError(f"{m.id}: pecas.json não guarda variação nem acessório")
-            v = d.setdefault({"set": "cenarios", "character": "personagens"}.get(m.item.split("-")[0], "objetos"), {}).setdefault(m.item, {})
+            kind = {"set": "cenarios", "character": "personagens"}.get(m.item.split("-")[0], "objetos")
+            if m.HasField("variation"):
+                v = d.setdefault("variacoes", {}).setdefault(m.item, {}).setdefault(m.variation, {})
+            else:
+                v = d.setdefault(kind, {}).setdefault(m.item, {})
             for key, field in (("arquivo", "file"), ("marca", "mark"), ("luz_padrao", "light_state")):
                 if m.HasField(field):
                     v[key] = getattr(m, field)
@@ -108,11 +113,14 @@ def data(found):
             if m.marks:
                 v["marcas"] = {x.name: {"em": gather(x, "at"), "olha": gather(x, "look")} for x in m.marks}
             for a in m.attachments:
-                v["mao_apontando"] = {"arquivo": a.file, "ponta": gather(a, "tip")}
+                if a.name == HAND:
+                    v["mao_apontando"] = {"arquivo": a.file, "ponta": gather(a, "tip")}
+                else:
+                    v.setdefault("acessorios", {})[a.name] = a.file
     for m in found:
         if isinstance(m, mc.LightState):
             state = {"palavras": list(m.words)} if m.words else {}
             state["luzes"] = [{"nome": x.name, "em": gather(x, "at"), "para": gather(x, "to"), "forca": number(x.power),
                                "cor": rgb(x), "tamanho": number(x.size)} for x in m.lamps]
-            d["cenarios"][m.item].setdefault("luzes", {})[m.name] = state
+            d.setdefault("cenarios", {}).setdefault(m.item, {}).setdefault("luzes", {})[m.name] = state
     return d
