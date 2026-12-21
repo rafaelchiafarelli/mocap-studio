@@ -99,7 +99,7 @@ installs only from the lockfile. Base images are pinned by `@sha256:` digest.
 | **Human Model Editor** | `0.1.0` (ours, GPL-3.0-or-later like MPFB; source archived 2026-12-07 at tag `arquivo/modelo-humano-2026-12-07`, only `human-model/hm_editor/tape.py` kept) | The zip stays in `apps/hm-editor/` | Still installed into the portable Blender's extensions |
 | Android platform-tools (`adb`) | **?** (pin a release zip) | `platform-tools_r<ver>-<os>.zip` | Only needed outside Docker, e.g. Windows side |
 | `usbipd-win` | **?** | `.msi` | Windows host, to attach USB devices to WSL2. Only UVC webcams (**parked**) needed it: not needed now |
-| Windows Python | **?** (3.12.x) | python.org installer | Windows host. The stream-eval scripts measure from Windows because WSL2 NAT stalls TCP. |
+| Windows Python | `3.12.10` (PSF; the last 3.12 with Windows binaries) | `python.3.12.10.nupkg` from nuget.org (published by the Python Software Foundation), sha256 `0eb85c2d...`, unpacked in `apps/python/3.12.10/` | Windows host, unpacked and not installed: the installer would overwrite the registry entries of the Store's Python and Miniconda. Runs the native `mocap-writer`. The stream-eval scripts also measure from Windows because WSL2 NAT stalls TCP. |
 | Docker Engine / Desktop | **?** | — | Every PC. It runs B, so it can't live inside B. |
 | NVIDIA Container Toolkit | `1.20.1-1` (Apache 2.0) | NVIDIA's apt repository, installed with `sudo` by `setup_gpu_host.sh` (archived 2026-12-07 at tag `arquivo/modelo-humano-2026-12-07`) | Processing PC, in WSL (Ubuntu 24.04, `docker.io` 29.1.3). Lets a container use the GPU; no image uses it since 2026-12-07. Never install a driver inside WSL: the Windows driver provides it |
 
@@ -108,6 +108,10 @@ Python**, which is not ours: **Blender 5.2.2 bundles Python 3.13.13 and numpy
 2.3.4** (checked 2026-10-12, `mocap-blender` mvp/shot task 1).
 
 **Notes for C**
+- **Exception to rule B** (Rafael, 2026-12-20): the native Windows
+  `mocap-writer` has its libraries in a Windows venv, not in Docker, from its
+  own hashed lockfile (`mocap-writer/windows/requirements.lock`). Docker stays
+  its development and test environment. Only for `mocap-writer`.
 - Blender runs on **Windows** for now. The Linux archive gets added only if that changes.
 - Blender 5.2.2 runs the FreeMoCap add-on `v2026.04.1041` headless (verified
   2026-10-12 on FreeMoCap's test recording). It sets the scene to 24 fps; our
