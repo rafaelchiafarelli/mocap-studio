@@ -1,0 +1,6 @@
+numpy==2.3.4
+opencv-python-headless
+protobuf>=4.21.12,<5
+grpcio>=1.51.1,<2
+resvg_py
+pytest>=8

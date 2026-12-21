@@ -1,9 +1,10 @@
 """Ink side of the line engine: traco_blender.py's output -> layered SVG.
 
-python3 traco_svg.py <folder> <out.svg> [--tremor <layer>]
+python3 traco_svg.py <folder> <out.svg> [--tremor <layer>] [--camera <movement>]
 
 Layers (Inkscape): cores, sombras, luzes, hachura, one line layer per
-collection of the scene, and movimento with --tremor. Nothing here knows the scene.
+collection of the scene, movimento with --tremor, câmera (arrows) with
+--camera. Nothing here knows the scene.
 """
 import argparse
 import json
@@ -62,11 +63,41 @@ def noise(n, scale):
     return k
 
 
+def arrow(a, b, k, both=False):
+    a, b = np.array(a, float), np.array(b, float)
+    d = (b - a) / np.hypot(*(b - a))
+    n, h, w = np.array([-d[1], d[0]]), 46 * k, 9 * k
+    s = a + d * h if both else a
+    p = [s + n * w, b - d * h + n * w, b - d * h + n * 3 * w, b, b - d * h - n * 3 * w, b - d * h - n * w, s - n * w]
+    p += [s - n * 3 * w, a, s + n * 3 * w] if both else []
+    pts = " ".join(f"{x:.1f},{y:.1f}" for x, y in p)
+    return f'<polygon points="{pts}" fill="#f4f6fa" stroke="{INK}" stroke-width="{4 * k:.1f}" stroke-linejoin="round"/>'
+
+
+def camera_marks(move, W, H, k):
+    """Storyboard signs; the shot doesn't say which way a pan or a tilt goes, so those point both ways."""
+    if move in ("pan", "truck"):
+        return [arrow((W * .38, H * .92), (W * .62, H * .92), k, True)]
+    if move in ("tilt", "pedestal", "crane"):
+        return [arrow((W * .955, H * .68), (W * .955, H * .32), k, True)]
+    if move in ("dolly in", "dolly out", "zoom", "dolly zoom"):
+        x, y = W * .2, H * .2
+        out = [f'<rect x="{x:.0f}" y="{y:.0f}" width="{W - 2 * x:.0f}" height="{H - 2 * y:.0f}" fill="none" stroke="{c}" '
+               f'stroke-width="{w * k:.1f}" stroke-dasharray="{26 * k:.0f} {16 * k:.0f}"/>' for c, w in ((INK, 10), ("#f4f6fa", 5))]
+        for cx, cy in ((0, 0), (W, 0), (0, H), (W, H)):
+            far = (abs(cx - W * .03), abs(cy - H * .04))
+            near = (abs(cx - x * .92), abs(cy - y * .9))
+            out.append(arrow(near, far, k) if move == "dolly out" else arrow(far, near, k, "zoom" in move))
+        return out
+    return []
+
+
 def main():
     a = argparse.ArgumentParser()
     a.add_argument("folder")
     a.add_argument("out")
     a.add_argument("--tremor")
+    a.add_argument("--camera", default="static")
     a = a.parse_args()
     info = json.load(open(os.path.join(a.folder, "strokes.json")))
     z = np.load(os.path.join(a.folder, "passes.npz"))
@@ -161,6 +192,8 @@ def main():
     if moving:
         layers.append(("movimento", [brush(u, np.sin(np.linspace(0, np.pi, len(u))) * 2.6 * k, "#d9e2ef", 0.75)
                                      for u in moving]))
+    if marks := camera_marks(a.camera, W, H, k):
+        layers.append(("câmera", marks))
     meta = json.dumps({x: info[x] for x in ("source", "camera", "blender")})
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" '
            f'width="{W}" height="{H}" viewBox="0 0 {W} {H}">', f"<metadata>{meta}</metadata>",

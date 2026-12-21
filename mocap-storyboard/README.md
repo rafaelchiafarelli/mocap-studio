@@ -51,6 +51,33 @@ What the `.blend` must have: one top-level collection per drawing layer, a
 camera, lights; each material's viewport colour is its ink colour, and a
 material named `*_luz` is drawn as lit. About 9 s per panel on the RTX 4080.
 
+### From the writer's shots to the storyboard (2026-12-20)
+
+`python3 scripts/storyboard.py <film root> [--cena 1 ...] [--tudo]` draws every
+Shot annotation of the film. No AI, no tokens; about 5 s per panel. It writes
+only under `<film root>/storyboard/`: `cenas/<scene>_S<n>.blend`,
+`quadros/<scene>_S<n>.svg` and `.png`, `storyboard.html`, `estado.json`.
+Only what changed is redone, and a `.blend` edited by hand is never rebuilt.
+
+- `scripts/planos.py` — reads annotations, bible and scene index through
+  `mocap_contracts` (never writes) and resolves each shot. A Set direction
+  whose text names a light state changes the light from there to the end of
+  the scene.
+- `scripts/monta_quadro.py` — in Blender: links the pieces, places the camera
+  from size, angle, position ("in front of", "behind", "left of" + a
+  character, prop or mark of the set; Portuguese or English), point of view
+  and lens. What has no piece enters as a mannequin or a labelled box.
+- `scripts/storyboard.py` — runs both and the line engine, and writes the page.
+- `<film root>/storyboard/pecas.json` — the film's own table: which `.blend`
+  is which bible item, the set's marks and light states, the film's defaults.
+
+Not used yet: composition, grouping, focus, contrast, key direction, colour
+temperature, practicals, support, speed, path. Pose and emotion are not in
+the Shot form. A character with no `marca` stands at the set's first mark.
+
+Tests: `<venv>/bin/python -m pytest mocap-storyboard/tests`, with
+`MOCAP_CONTRACTS` naming a `mocap-contracts` checkout if the submodule is empty.
+
 ## How to run
 
 ```bash
@@ -91,7 +118,11 @@ Open:
   the work to plan.
 - `lineart_bake_strokes` bakes the scene's whole frame range; the engine
   narrows it to one frame, or every line comes out 250 times.
-- The line engine has no tests yet and reads no annotations from the writer:
-  camera and pose are set in the panel's `.blend`.
+- The storyboard has its own virtual environment, outside the repository
+  (`~/.local/share/mocap-storyboard/venv`, from `requirements.txt`, not hashed),
+  not Docker: it has to start the Windows Blender. A divergence for Rafael to
+  confirm, as was done for the native writer.
+- Tests cover the shot reader only; the Blender side was checked by hand on a
+  copy of a film (2026-12-20).
 - Not under the `mocap-workflow` stack yet: `pip install` on the host, no
   Dockerfile or lockfile, no tests. MPFB2's data is CC0; `bpy` is GPL.
