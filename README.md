@@ -48,9 +48,10 @@ moved most, and Rafael's strength. A Trelby fork that writes Fountain and
 keeps the film as a folder of checked records: permanent scene numbers, PDF
 import, the film bible (sets, characters, props, wardrobe), annotations and
 shots outside the text, acts, front matter, pt-BR spell checking, Sync to
-spec for agents. 11 initiatives done, 0 open bugs, tests green. Opens on
-Windows from a desktop shortcut (`docker/windows-shortcut.sh`). Found on
-2026-12-20: no autosave and no backup copy. Most gates were waived, so it
+spec for agents. 12 initiatives done, 0 open bugs, tests green. Opens on
+Windows from a desktop shortcut (`docker/windows-shortcut.sh`). Since
+2026-12-20 it keeps a recovery copy every 5 minutes and zips of the film
+on open and save. Most gates were waived, so it
 still has to prove itself on real scripts. Plan:
 `mocap-writer/initiatives/README.md`, "Plan from 2026-12-20".
 
