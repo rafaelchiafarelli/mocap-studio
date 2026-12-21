@@ -1,6 +1,6 @@
 # storyboarder-ui — the storyboard as a program
 
-**Status:** Planned 2026-12-21, epics outlined. Needs `film-database` epics 1-2.
+**Status:** Planned 2026-12-21, epics outlined. Needs `film-database` epics 1-4 and `film-migration/real-film`.
 
 **Goal:** Rafael works on the storyboard alone, without touching the text: sees the whole board, changes every input of every panel and sees the result (Rafael, 2026-12-21).
 

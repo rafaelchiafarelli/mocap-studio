@@ -1,12 +1,12 @@
 # film-database — one Harpia database for the writer and the storyboarder
 
-**Status:** Planned 2026-12-21, epics outlined, no tasks yet. Waits for Rafael's decisions below.
+**Status:** Planned 2026-12-21, epics outlined, no tasks yet.
 
 **Goal:** the writer and the storyboarder work on the same film, at the same time, without contradicting or overwriting each other (Rafael, 2026-12-21).
 
 **Repositories:** `mocap-contracts` first (schema, access, rules), then `mocap-storyboard`, then `mocap-writer`.
 
-## Where one program ends and the other begins (proposed)
+## Where one program ends and the other begins (agreed by Rafael, 2026-12-21; limits are dealt with as they appear)
 
 The rule: **every field has one owner, and only the owner writes it.** The other program reads it.
 
@@ -39,16 +39,14 @@ When the text changes: the shot stays, and the storyboarder shows "the text chan
 1. `two-writers` — proof first: two Windows processes on one film for some minutes, one killed in the middle; nothing lost, stale saves refused. Decides whether a central service is needed.
 2. `storyboard-tables` — shots' picture, pieces, assignments, light states, marks. Replaces `storyboard/pecas.json` and `estado.json`.
 3. `writer-tables` — bible, annotations, scene index, settings, history as tables.
-4. `writer-storage` — the writer reads and saves through the database; its screens don't change.
-5. `safety` — the film's backup zips hold a consistent copy of the database, and an export to JSON files is always possible.
+4. `safety` — the film's backup zips hold a consistent copy of the database, and an export to JSON files is always possible.
+5. `writer-storage` — the writer reads and saves through the database; its screens don't change. **After `film-migration/converter`**, with the design judged on a real film.
 
-Epics 1 and 2 are enough for the storyboarder to exist: until 3 and 4, it reads the writer's files and never writes them. Nothing can be overwritten in that stage, because each side writes only its own.
+Order with the migration (Rafael, 2026-12-21): epics 1-4, then `film-migration/converter`, so the real film is there to work on and judge; then `writer-storage`. Until `writer-storage`, the writer goes on saving files and the database holds a copy of them, renewed by the converter and written by nobody else; the storyboarder's own tables are never touched by that renewal.
 
 ## Decisions for Rafael
 
-1. The table of owners above.
-2. Two stages (storyboard's tables first, the writer's later) or everything at once. Proposed: two stages, so the writer he uses daily is touched only after the design is proven.
-3. The bible's descriptions: the writer's only, or the storyboarder may edit them too? Proposed: the writer's; the storyboarder keeps its own "how to draw it" text beside.
-4. One database file (`workflow.sqlite` grows) or a new one. Proposed: one, renamed.
+1. The bible's descriptions: the writer's only, or the storyboarder may edit them too? Proposed: the writer's; the storyboarder keeps its own "how to draw it" text beside.
+2. One database file (`workflow.sqlite` grows) or a new one. Proposed: one, renamed.
 
 **Gate:** both programs open on the same film; Rafael edits a scene in one and its shots in the other for a session, closes both in any order, and nothing is lost or undone.
