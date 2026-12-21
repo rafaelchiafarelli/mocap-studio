@@ -31,7 +31,7 @@ Rules specific to this repository:
 
 | Initiative | Status |
 |---|---|
-| [film-database](film-database/film-database.md) | Planned 2026-12-21, outlined — one Harpia database for the writer and the storyboarder; who owns each piece of data |
+| [film-database](film-database/film-database.md) | Under way — proof done 2026-12-21, tasks written — one Harpia database for the writer and the storyboarder; who owns each piece of data |
 | [film-migration](film-migration/film-migration.md) | Planned 2026-12-21, outlined — an existing film's files into the database, and back |
 | [storyboarder-ui](storyboarder-ui/storyboarder-ui.md) | Planned 2026-12-21, outlined — the storyboard as a program: board, panel, elements |
 | [piece-library](piece-library/piece-library.md) | Planned 2026-12-21, outlined — reusable `.blend` pieces, local, with a copy in Google Drive |

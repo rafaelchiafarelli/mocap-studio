@@ -1,0 +1,17 @@
+# 4 — The engine reads the database
+
+**Repository:** `mocap-storyboard`
+**Needs:** tasks 1-3; writer-tables 1-3
+
+**In:** `planos.py`, `storyboard.py`, the tables
+
+**Out:**
+- `planos.py` resolves shots from the database, `storyboard.py` records drawings in it.
+- The engine runs on native Windows Python, with pinned libraries; the exception to Docker written in `DEPENDENCIES.md`.
+
+**Done when:**
+- The same shots, from files and from the database, give the same resolved shots.
+- The existing reader tests pass on both.
+
+**Notes:**
+- Needed because the proof showed that WSL and Windows can't share the file. The exception to Docker still waits for Rafael's yes.

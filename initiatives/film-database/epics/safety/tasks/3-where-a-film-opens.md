@@ -1,0 +1,16 @@
+# 3 — Where a film may be opened
+
+**Repository:** `mocap-contracts`
+**Needs:** two-writers/2
+
+**In:** a film's path
+
+**Out:**
+- Writing from WSL to a film on a Windows drive is refused, with the reason said.
+- A warning when the film is inside a cloud folder.
+
+**Done when:**
+- Tests for both, and reading from WSL still allowed.
+
+**Notes:**
+- This reaches the agents' tool in `mocap-preprod`, which writes `workflow.sqlite` from Docker. It is parked; when it returns it must run on Windows or work on a copy.
