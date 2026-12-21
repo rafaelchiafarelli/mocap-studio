@@ -120,8 +120,8 @@ Open:
   narrows it to one frame, or every line comes out 250 times.
 - The storyboard has its own virtual environment, outside the repository
   (`~/.local/share/mocap-storyboard/venv`, from `requirements.txt`, not hashed),
-  not Docker: it has to start the Windows Blender. A divergence for Rafael to
-  confirm, as was done for the native writer.
+  not Docker: it has to start the Windows Blender. Approved by Rafael on
+  2026-12-21, together with the move to native Windows (`DEPENDENCIES.md`).
 - Tests cover the shot reader only; the Blender side was checked by hand on a
   copy of a film (2026-12-20).
 - Not under the `mocap-workflow` stack yet: `pip install` on the host, no

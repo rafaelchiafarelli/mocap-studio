@@ -112,6 +112,12 @@ Python**, which is not ours: **Blender 5.2.2 bundles Python 3.13.13 and numpy
   `mocap-writer` has its libraries in a Windows venv, not in Docker, from its
   own hashed lockfile (`mocap-writer/windows/requirements.lock`). Docker stays
   its development and test environment. Only for `mocap-writer`.
+- **Exception to rule B** (Rafael, 2026-12-21): the storyboarder
+  (`mocap-storyboard/`) runs on the native Windows Python too, with its own
+  hashed lockfile. It starts the Windows Blender and shares the film's database
+  with the writer, and a database written from Windows and WSL at once fails
+  (`initiatives/film-database/proof/README.md`). Until it moves
+  (`film-database/storyboard-tables/4`), it runs from a venv in WSL.
 - Blender runs on **Windows** for now. The Linux archive gets added only if that changes.
 - Blender 5.2.2 runs the FreeMoCap add-on `v2026.04.1041` headless (verified
   2026-10-12 on FreeMoCap's test recording). It sets the scene to 24 fps; our
