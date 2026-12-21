@@ -28,6 +28,29 @@ scene, renders, inked version and page draft are in `G:\Yara\storyboard\`
 - `scripts/rascunho_pagina.py` — 2D draft of a five-panel page as SVG.
   `python3 rascunho_pagina.py [out.svg]`
 
+### The line engine (first version, 2026-12-20)
+
+Any panel's `.blend` → layered, editable SVG. No AI in this step, nothing
+about a film in the code; the pieces and the script that first made them stay
+in the film root (`storyboard/pecas/`, `cenas/`, `scripts/`).
+
+- `scripts/traco_blender.py` — runs inside Blender 5.2.2: Line Art strokes,
+  material ids and the light on a white surface, from the panel's camera.
+  Pieces linked as collection instances are made real in memory; no `.blend`
+  is written.
+- `scripts/traco_svg.py` — turns that into the SVG: flat colours, shadows,
+  lights (warm and cold apart), hatching, one line layer per collection, and
+  motion marks with `--tremor <layer>`. Needs `opencv-python-headless`, `numpy`.
+
+```bash
+blender -b panel.blend --factory-startup --python traco_blender.py -- <folder>
+python3 traco_svg.py <folder> panel.svg [--tremor <collection>]
+```
+
+What the `.blend` must have: one top-level collection per drawing layer, a
+camera, lights; each material's viewport colour is its ink colour, and a
+material named `*_luz` is drawn as lit. About 9 s per panel on the RTX 4080.
+
 ## How to run
 
 ```bash
@@ -66,5 +89,9 @@ Open:
   and page are written into them): film material in the repository,
   accepted for now (Rafael, 2026-12-20); a neutral, reusable version is
   the work to plan.
+- `lineart_bake_strokes` bakes the scene's whole frame range; the engine
+  narrows it to one frame, or every line comes out 250 times.
+- The line engine has no tests yet and reads no annotations from the writer:
+  camera and pose are set in the panel's `.blend`.
 - Not under the `mocap-workflow` stack yet: `pip install` on the host, no
   Dockerfile or lockfile, no tests. MPFB2's data is CC0; `bpy` is GPL.
