@@ -13,7 +13,7 @@
 | Noticing the other's changes | 20 of 20, within 49 ms, looking every 50 ms |
 | **One program on Windows, the other in WSL** | **fails**: "disk I/O error" on the WSL side, half the changes missing; the file stayed whole |
 
-**Verdict:** no central service is needed, for two programs on the same Windows machine. Needed: writes in groups, a revision checked on every save, opening in turn.
+**Verdict:** no central service is needed, for two programs on the same Windows machine. Needed: writes in groups, a check on every save that the record is still as it was read, opening in turn.
 
 **Not proven:** a power cut (only killed processes), a network or synchronized folder, more than two programs.
 

@@ -1,6 +1,6 @@
 # film-database — one Harpia database for the writer and the storyboarder
 
-**Status:** Tasks written 2026-12-21 (`epics/README.md`); the proof is done and says yes for two Windows programs (`proof/README.md`). Next: `two-writers/2`.
+**Status:** Tasks written 2026-12-21 (`epics/README.md`); the proof says yes for two Windows programs (`proof/README.md`), and `two-writers` is done in `mocap-contracts` (branch `epics`, not released). Next: `storyboard-tables` and `writer-tables`.
 
 **Goal:** the writer and the storyboarder work on the same film, at the same time, without contradicting or overwriting each other (Rafael, 2026-12-21).
 
@@ -29,14 +29,14 @@ When the text changes: the shot stays, and the storyboarder shows "the text chan
 ## What is known
 
 - The film already has a Harpia database: `workflow.sqlite`, through `mocap_contracts.db`. Its rule today is **one program writes at a time**, and its text says two writers would need a central service. This initiative has to revisit that.
-- SQLite lets several programs open one file and makes writers wait for each other. That protects the file, not the meaning: a program can still save over what it hasn't seen. Hence owners, and a revision number on each record: a save made from an old revision is refused and the program reloads.
-- `mocap_contracts.db` has create, read, list and update, no delete, and no transaction over several records. Used by two programs as it is today, it loses changes silently (proof).
+- SQLite lets several programs open one file and makes writers wait for each other. That protects the file, not the meaning: a program can still save over what it hasn't seen. Hence owners, and a check on every save: the program hands back the record as it read it, and if the stored one is no longer the same the save is refused and the program reloads. (First planned as a revision number; comparing needs no new field and changes no existing table.)
+- Used by two programs, `mocap_contracts.db` up to v0.8.0 loses changes silently (proof). `two-writers` added groups, delete, the stale check, owners and noticing the other's changes.
 - Locks between a Windows program and a WSL one on the same file are not to be trusted: both programs run natively on Windows (confirmed by the proof: it fails).
 - A live database must never sit in a folder that a cloud service synchronizes.
 
 ## Epics (outlined)
 
-1. `two-writers` — the proof (done: no central service needed), then the access it asked for.
+1. `two-writers` — the proof (done: no central service needed), then the access it asked for (done 2026-12-21).
 2. `storyboard-tables` — shots' picture, pieces, assignments, light states, marks. Replaces `storyboard/pecas.json` and `estado.json`.
 3. `writer-tables` — bible, annotations, scene index, settings, history as tables.
 4. `safety` — the film's backup zips hold a consistent copy of the database, and an export to JSON files is always possible.
