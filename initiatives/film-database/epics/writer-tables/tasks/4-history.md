@@ -11,3 +11,6 @@
 
 **Done when:**
 - A change and its line in the history exist together, or neither does, with the program killed in between.
+
+**Notes:**
+- Done 2026-12-21, tasks 1-4 together, in `mocap-contracts` branch `1-4-writer-tables`: `schema/Include/film_tables.harpia`, `mocap_contracts/film_tables.py`. Lines of the old files fit in the same table. Changes of scenes, drawings, numbers and the agents' tables aren't told.

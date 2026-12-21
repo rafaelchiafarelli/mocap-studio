@@ -14,5 +14,4 @@
 
 **Notes:**
 - Checked 2026-12-21: Harpia keeps a list of records in a table if they hold plain fields only, as `BibleValue` and `BibleLink` do. Three tables are still wanted, for the reason above.
-- The appearance fields are edited by both programs, the rest by the writer. Owners are per table today: either appearance values get a table of their own, or the owner check looks at the field. To decide here, with the list of groups that are appearance.
-- Pictures and `.blend` stay files, by path.
+- Done 2026-12-21, tasks 1-4 together, in `mocap-contracts` branch `1-4-writer-tables`: `schema/Include/film_tables.harpia`, `mocap_contracts/film_tables.py`. Values are two tables, story and look, since an owner is of a whole table (split approved by Rafael, 2026-12-21).

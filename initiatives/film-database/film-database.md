@@ -1,6 +1,6 @@
 # film-database — one Harpia database for the writer and the storyboarder
 
-**Status:** Tasks written 2026-12-21 (`epics/README.md`); the proof says yes for two Windows programs (`proof/README.md`), and `two-writers` is done in `mocap-contracts` (branch `epics`, not released). `storyboard-tables` 1-3 are done there too (branch `tasks`). Next: `writer-tables`, then `storyboard-tables/4`.
+**Status:** Tasks written 2026-12-21 (`epics/README.md`); the proof says yes for two Windows programs (`proof/README.md`), and `two-writers` is done in `mocap-contracts` (branch `epics`, not released). `storyboard-tables` 1-3 and `writer-tables` are done there too. Tried on the real film, reading only: its bible, shot, scenes, settings and history go to the tables and come back equal. Next: `storyboard-tables/4`, then `safety`.
 
 **Goal:** the writer and the storyboarder work on the same film, at the same time, without contradicting or overwriting each other (Rafael, 2026-12-21).
 
@@ -13,8 +13,8 @@ The rule: **one value, kept once.** Some data has one editor; what is decided in
 | Data | writer | storyboarder |
 |---|---|---|
 | Script text (`script.fountain`, stays a file), scenes and their index | edits | reads |
-| Bible: which items exist, names, story, personality, voice, links to scenes | edits | reads |
-| **Bible, appearance**: face, body, hair, wardrobe, a prop's shape and colour, a set's measures and light | edits | **edits** |
+| Bible: which items exist, names, general description, story, personality, voice, links to scenes | edits | reads |
+| **Bible, appearance** (`bible.LOOK`): a character's body, face, hair, hands and, per scene, clothes and physical state; a prop's look and state; a set's size, openings, surfaces, style, light and dressing; a wardrobe piece, its condition, changes, hair and make-up; everyone's photos and references | edits | **edits** |
 | Notes and directions about the story | edits | reads |
 | Shot: its place in the text (scene, quote) | edits | may add a shot; never moves an anchor |
 | **Shot, picture**: size, angle, position, lens, light, movement, pose, emotion, order | edits | **edits** |

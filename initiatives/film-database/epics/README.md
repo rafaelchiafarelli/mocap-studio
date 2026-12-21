@@ -2,7 +2,7 @@
 
 1. **two-writers**: 1 proof (done 2026-12-21), 2 shared access (done 2026-12-21), 3 stale check and owner (done 2026-12-21)
 2. **storyboard-tables**: 1 shots, 2 elements and pieces, 3 drawings (1-3 done 2026-12-21), 4 the engine reads the database
-3. **writer-tables**: 1 bible, 2 notes and shot marks, 3 scenes, settings and front matter, 4 history
+3. **writer-tables**: 1 bible, 2 notes and shot marks, 3 scenes, settings and front matter, 4 history (all done 2026-12-21)
 4. **safety**: 1 backup copy, 2 export to files, 3 where a film may be opened
 
 Then `film-migration` (`converter`, `real-film`), then the epic `writer-storage` here, detailed after Rafael judges the migrated film.
