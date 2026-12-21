@@ -11,8 +11,10 @@
 
 **Done when:**
 - Every field the engine reads has its place; the ones it ignores are listed and kept out or marked.
-- Broken links and unknown choices are refused, as in the bible's rules.
+- Broken links are refused, as in the bible's rules. Choices outside the catalog's options are kept: the writer's form lets one be typed.
 
 **Notes:**
+- Done 2026-12-21, with 2 and 3, in `mocap-contracts` branch `1-3-storyboard-tables`: `schema/Include/storyboard.harpia`. All 34 fields have a column, since the writer edits them too; `test_storyboard.py` checks it. The engine ignores 21 of them for now.
+- A list in a table can hold only plain fields (Harpia V6 breaks on deeper ones), so places are `at_x`, `at_y`, `at_z`.
 - Position becomes a choice plus a reference, not free text; the text typed so far is kept beside it.
 - Pose and emotion: the list of values belongs to `storyboarder-ui/poses`; here they are words.

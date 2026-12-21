@@ -13,5 +13,6 @@
 - The bible fixtures go to the tables and come back equal, unset fields still unset.
 
 **Notes:**
-- First step: a small check that Harpia's Python tables keep a list of composite records. Its documents promise it for lists in general and don't speak of this case. Three tables avoid depending on it.
+- Checked 2026-12-21: Harpia keeps a list of records in a table if they hold plain fields only, as `BibleValue` and `BibleLink` do. Three tables are still wanted, for the reason above.
+- The appearance fields are edited by both programs, the rest by the writer. Owners are per table today: either appearance values get a table of their own, or the owner check looks at the field. To decide here, with the list of groups that are appearance.
 - Pictures and `.blend` stay files, by path.

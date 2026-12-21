@@ -13,3 +13,6 @@
 **Done when:**
 - Two processes creating shots in one scene get different numbers.
 - An old Shot annotation splits into a mark and a picture, and joins back.
+
+**Notes:**
+- `ShotPicture` keeps the values, not each value's note, state (e.g. to be decided) and source. Find where they go, or a joined shot loses them.

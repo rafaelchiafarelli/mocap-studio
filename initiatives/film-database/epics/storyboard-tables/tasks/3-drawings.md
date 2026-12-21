@@ -10,3 +10,6 @@
 
 **Done when:**
 - Changing a shot, a piece or the text marks exactly the drawings that depend on it.
+
+**Notes:**
+- Done 2026-12-21: table `Drawing` and `mocap_contracts.storyboard.outdated`, which names what changed. The engine fills `inputs` in task 4, where this is seen on real drawings.

@@ -14,4 +14,5 @@
 - The existing reader tests pass on both.
 
 **Notes:**
-- Needed because the proof showed that WSL and Windows can't share the file. The exception to Docker still waits for Rafael's yes.
+- Needed because the proof showed that WSL and Windows can't share the file. The exception to Docker is approved and written.
+- `Drawing.inputs`: the resolved shot, each piece file and the engine's own scripts, each with its hash.
