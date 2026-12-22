@@ -91,6 +91,7 @@ class Vivo:
                 raise RuntimeError("o Blender fechou duas vezes: " + "".join(self.lines[-12:]))
             if not got["ok"]:
                 raise RuntimeError(got["error"])
+            self.kept = got.get("kept", False)
 
     def close(self):
         if self.proc and self.proc.poll() is None:

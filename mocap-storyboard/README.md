@@ -50,7 +50,11 @@ in the film root (`storyboard/pecas/`, `cenas/`, `scripts/`).
   these, its arguments, the `.blend` to open first) and answers each with a
   line starting with `\x1eANSWER` on stdout; runs each script as it runs
   alone. `storyboard.py`'s `Vivo` starts it, sends one request at a time, and
-  starts it again if it died, asking once more.
+  starts it again if it died, asking once more. The scene `monta_quadro.py`
+  just saved stays open and is drawn as it is, not read again (known by the
+  file's size and time, which the engine's rename keeps; `TRACO_FONTE` gives
+  `traco_blender.py` the file's name), and `monta_quadro.py` keeps each
+  mannequin's shape by where it stands, its height and reach (fast-preview/3).
 
 ```bash
 blender -b panel.blend --factory-startup --python traco_blender.py -- <folder>
@@ -97,7 +101,10 @@ no record is never rebuilt, and a run cut short is finished by the next one.
   and passes, ink, PNG, the rest) and the medians (storyboarder-ui
   fast-preview/1); `--vivo` with one Blender kept open. `--comparar`: every
   shot drawn both ways, the same drawing within `TOLERANCE` (0.1% of the
-  pixels, almost none by more than 64 of 255).
+  pixels, almost none by more than 64 of 255). `--mudancas [--vezes 10]
+  [--saida <folder>]`: the first shot's camera changed N times with Blender
+  kept open, each step timed, the first three compared with a new Blender's
+  drawing; `--saida` keeps every drawing for looking at.
 - `scripts/migrar.py <film root> [--fazer]` — once per film, after the
   writer's files were converted (`python -m mocap_contracts.film_convert`):
   `pecas.json` to the pieces, light states and settings, `estado.json` to the

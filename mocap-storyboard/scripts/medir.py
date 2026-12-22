@@ -3,6 +3,7 @@
 python medir.py <film root> [--vezes 5] [--vivo]
 python medir.py --neutro <empty folder> [--vezes 5] [--vivo]
 python medir.py <film root> --comparar
+python medir.py <film root> --mudancas [--vezes 10] [--saida <folder>]
 
 Draws the film's first shot again and again (as --tudo does: built and drawn)
 and prints, per run, the seconds of each step: building the scene
@@ -14,10 +15,15 @@ and work. --neutro makes a neutral film there first (filme_neutro.py).
 --vivo: with one Blender kept open (fast-preview/2); its first panel, which
 opens it, is timed apart. --comparar: every shot drawn both ways, and whether
 the PNGs are the same drawing within TOLERANCE (the GPU denoiser never gives
-the same pixels twice).
+the same pixels twice). --mudancas (fast-preview/3, 4): with one Blender kept
+open, the first shot's camera changed N times (size, angle, lens, side), each
+drawn as the engine does (only what changed), timed; the first three also
+drawn the old way, a new Blender each, and compared. --saida: every drawing
+there, both ways, for looking at side by side.
 Writes only what the engine writes: <film>/storyboard/ and its drawing record.
 """
 import argparse
+import json
 import statistics
 import subprocess
 import sys
@@ -39,7 +45,7 @@ def blender_start():
     return time.perf_counter() - t
 
 
-def one_run(shot, board, state):
+def one_run(shot, board, state, everything=True):
     times = dict.fromkeys(STEPS[1:], 0.0)
     real_blender, real_run = engine.blender, engine.subprocess.run
 
@@ -81,7 +87,7 @@ def one_run(shot, board, state):
     engine.blender, engine.subprocess.run, resvg_py.svg_to_bytes, traco_svg.main = blender, run, png, ink
     try:
         t = time.perf_counter()
-        engine.draw(shot, board, state, True)
+        engine.draw(shot, board, state, everything)
         total = time.perf_counter() - t
     finally:
         engine.blender, engine.subprocess.run, resvg_py.svg_to_bytes, traco_svg.main = real_blender, real_run, real_png, real_ink
@@ -98,6 +104,8 @@ def main():
     a.add_argument("--vezes", type=int, default=5)
     a.add_argument("--vivo", action="store_true", help="one Blender kept open")
     a.add_argument("--comparar", action="store_true", help="every shot both ways, compared")
+    a.add_argument("--mudancas", action="store_true", help="camera changes with Blender kept open")
+    a.add_argument("--saida", help="where to put the drawings of --mudancas")
     a = a.parse_args()
     if a.neutro:
         import filme_neutro
@@ -112,6 +120,8 @@ def main():
     state = engine.StateTable(film.database) if film.database else engine.StateFile(board)
     if a.comparar:
         return compare(shots, board, state)
+    if a.mudancas:
+        return changes(shots[0], board, state, a.vezes if a.vezes != 5 else 10, a.saida)
     shot = shots[0]
     print(f"shot {shot['nome']}, {a.vezes} runs, Blender {engine.BLENDER}" + (", kept open" if a.vivo else ""))
     if a.vivo:
@@ -174,6 +184,51 @@ def compare(shots, board, state):
         ok = some <= TOLERANCE and large <= 0.01
         print(f"{name}: {some:.3f}% of the pixels differ, {large:.3f}% by more than {LARGE}: {'same drawing' if ok else 'DIFFERENT'}")
         same &= ok
+    return 0 if same else 1
+
+
+CHANGES = [{"tamanho": "close-up"}, {"angulo": "high"}, {"lente": 50.0}, {"posicao": "tres_quartos"},
+           {"tamanho": "long"}, {"angulo": "low"}, {"lente": 28.0}, {"posicao": "lado"},
+           {"tamanho": "medium close-up"}, {"angulo": "eye level", "posicao": "frente", "lente": 35.0}]
+
+
+def changes(shot, board, state, n, out):
+    """The camera changed n times with Blender kept open; each timed, the first three compared."""
+    q = board / "quadros" / shot["arquivo"]
+    out = Path(out) if out else None
+    if out:
+        out.mkdir(parents=True, exist_ok=True)
+    engine.VIVO = engine.Vivo()
+    engine.draw(shot, board, state, True)  # Blender opened and the shot drawn as it is
+    now, times, same = dict(shot), [], True
+    for i in range(n):
+        change = CHANGES[i % len(CHANGES)]
+        now |= change
+        engine.VIVO = engine.VIVO or engine.Vivo()
+        total, steps = one_run(now, board, state, False)
+        times.append(total)
+        kept = engine.VIVO.kept
+        open_png = q.with_suffix(".png").read_bytes()
+        line = f"{i + 1:2} {json.dumps(change, ensure_ascii=False):48} {times[-1]:5.2f} s" + ("" if kept else "  (scene read again)")
+        if out:
+            (out / f"{i + 1:02}_aberto.png").write_bytes(open_png)
+        if i < 3:
+            vivo, engine.VIVO = engine.VIVO, None
+            engine.draw(now, board, state, True)
+            engine.VIVO = vivo
+            old_png = q.with_suffix(".png").read_bytes()
+            some, large = differ(open_png, old_png)
+            ok = some <= TOLERANCE and large <= 0.01
+            same &= ok
+            line += f"   vs a new Blender: {some:.3f}% differ, {'same drawing' if ok else 'DIFFERENT'}"
+            if out:
+                (out / f"{i + 1:02}_novo_blender.png").write_bytes(old_png)
+        print(line, flush=True)
+        print("     " + ", ".join(f"{s.split(' (')[0]} {v:.2f}" for s, v in steps.items()), flush=True)
+    engine.VIVO.close()
+    engine.VIVO = None
+    print(f"\nA camera change, Blender kept open: median {statistics.median(times):.2f} s, "
+          f"fastest {min(times):.2f} s, slowest {max(times):.2f} s.")
     return 0 if same else 1
 
 

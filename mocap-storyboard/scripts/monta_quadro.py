@@ -11,11 +11,16 @@ import json
 import math
 import os
 import sys
+import types
 
 import bpy
 from mathutils import Vector as V
 
 SPEC, ROOT, OUT = sys.argv[sys.argv.index("--") + 1:]
+# a mannequin's shape by where it stands and looks, its height and reach: kept
+# between panels while Blender stays open (blender_vivo.py, fast-preview/3);
+# making one is 0.9 s, alone it is always made
+SHAPES = sys.modules.setdefault("monta_quadro_formas", types.ModuleType("monta_quadro_formas")).__dict__.setdefault("shapes", {})
 shot = json.load(open(SPEC, encoding="utf-8"))
 warn = []
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -84,6 +89,13 @@ def mannequin(name, at, look, height, color, reach=None):
     k, f = height / 1.70, flat(V(look) - V(at))
     r = V((f.y, -f.x, 0))
     p = lambda s, d, z: V(at) + (r * s + f * d + V((0, 0, z))) * k
+    key = (tuple(at), tuple(look), height, tuple(reach) if reach else None)
+    if key in SHAPES:
+        me = bpy.data.meshes.new(name)
+        me.from_pydata(*SHAPES[key])
+        o = add("personagens", name, me, mat("boneco_" + name, color))
+        o.data.polygons.foreach_set("use_smooth", [True] * len(o.data.polygons))
+        return eyes(name, p, f, at, k)
     bm = bmesh.new()
 
     def limb(a, b, ra, rb):
@@ -124,6 +136,11 @@ def mannequin(name, at, look, height, color, reach=None):
     o.select_set(True)
     bpy.ops.object.convert(target="MESH")
     o.data.polygons.foreach_set("use_smooth", [True] * len(o.data.polygons))
+    SHAPES[key] = ([tuple(v.co) for v in o.data.vertices], [], [tuple(q.vertices) for q in o.data.polygons])
+    return eyes(name, p, f, at, k)
+
+
+def eyes(name, p, f, at, k):
     dark = mat("olhos", (.012, .012, .016))
     for s in (-1, 1):  # eyes: where the character looks must read at once
         bpy.ops.mesh.primitive_uv_sphere_add(radius=.0095 * k, segments=20, ring_count=12, location=p(s * .034, .083, 1.605))
