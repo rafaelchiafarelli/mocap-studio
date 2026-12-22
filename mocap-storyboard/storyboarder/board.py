@@ -114,6 +114,7 @@ class Board(QWidget):
     def show_film(self, film, shots, marks=None):
         """Builds the board again for these shots (story order), keeping the scroll."""
         keep = self.scroll.verticalScrollBar().value()
+        selected = self.selected()
         self.board_dir = Path(film.root) / "storyboard"
         self.marks = dict(marks or self.marks)
         while self.rows_layout.count():
@@ -152,6 +153,16 @@ class Board(QWidget):
             self.rows[scene] = row
             self.rows_layout.addWidget(row)
         self.scroll.verticalScrollBar().setValue(keep)
+        if selected in self.items:
+            it = self.items[selected]
+            it.listWidget().setCurrentItem(it)
+
+    def selected(self):
+        """The id of the card selected, or None."""
+        for row in self.rows.values():
+            if row.currentItem() is not None and row.currentItem().isSelected():
+                return row.currentItem().data(ID)
+        return None
 
     def show_scene(self, scene):
         """Scrolls to a scene's row (the writer's --cena)."""

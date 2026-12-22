@@ -2,13 +2,14 @@
 import argparse
 import sys
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import QApplication, QFileDialog, QLabel, QMainWindow, QMessageBox, QTabWidget
 
 import planos
 import storyboard as engine
-from mocap_contracts.errors import StaleRecord
+from mocap_contracts import db
+from mocap_contracts.errors import DatabaseBusy, StaleRecord
 
 from storyboarder import film as films, i18n, settings
 from storyboarder.board import Board
@@ -16,6 +17,7 @@ from storyboarder.drawqueue import DrawQueue
 from storyboarder.i18n import _
 
 VERSION = "0.1"
+LIVE_MS = 2000  # how often what another program saved is looked for
 
 
 def placeholder(text):
@@ -31,6 +33,10 @@ class MainWindow(QMainWindow):
         self.film = None  # the engine's planos.Film, read from its database
         self.queue = None  # its DrawQueue
         self.shots = []    # its shots, in story order (planos.shots)
+        self.watch = None  # a connection to its database, only to ask changed() (shell/5)
+        self.live = QTimer(self)
+        self.live.setInterval(LIVE_MS)
+        self.live.timeout.connect(self.check_live)
         self.setWindowTitle(_("Storyboarder"))
         self.tabs = QTabWidget()
         self.board = Board()
@@ -99,6 +105,9 @@ class MainWindow(QMainWindow):
         self.queue.drawn.connect(self.board.drawn)
         self.queue.failed.connect(lambda sid, why: self.board.mark(sid, "failed", why))
         self.board.show_film(film, self.shots, {})
+        self.watch = db.open(film.database, program="storyboarder")
+        self.watch.changed()  # from now on
+        self.live.start()
         if scene:
             self.board.show_scene(str(scene))
         for s in self.shots:  # in story order; the ones up to date are only reported
@@ -134,7 +143,39 @@ class MainWindow(QMainWindow):
         self.film, self.shots = film, planos.shots(film)
         self.board.show_film(film, self.shots)
 
+    def check_live(self):
+        """What the writer (or anyone) saved since the last look: the board follows,
+        a shot that changed or came is drawn again. A busy database is looked at next time."""
+        if self.watch is None:
+            return
+        try:
+            if not self.watch.changed():
+                return
+        except DatabaseBusy:
+            return
+        before = {s["id"]: s for s in self.shots}
+        try:
+            film = films.open_film(self.film.root)
+        except films.Refused as e:
+            self.statusBar().showMessage(str(e))
+            return
+        shots = planos.shots(film)
+        if shots == self.shots and film.scenes.keys() == self.film.scenes.keys():
+            self.film = film
+            return  # only drawings' records or nothing the board shows
+        self.film, self.shots = film, shots
+        changed = [s for s in shots if before.get(s["id"]) != s]
+        for s in changed:
+            self.board.marks[s["id"]] = ("out of date", "")
+        self.board.show_film(film, shots)
+        for s in changed:
+            self.queue.want(s)
+
     def close_queue(self):
+        self.live.stop()
+        if self.watch is not None:
+            self.watch.close()
+            self.watch = None
         if self.queue is not None:
             self.queue.close()
             self.queue = None

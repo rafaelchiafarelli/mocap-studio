@@ -159,7 +159,13 @@ compiled in memory; `STORYBOARDER_LANG` or the system's language).
   "failed", why)`) and its first warnings; a size slider; `show_scene(n)`.
   Dropping a card emits `reordered(scene, ids)`; the window writes the order
   and reads the board again (a stale record: says so, and reads it again).
-  Double-click: `open_shot(sid)`, the Panel tab.
+  Double-click: `open_shot(sid)`, the Panel tab. `show_film` keeps the
+  scroll, the marks and the selected card (`selected()`).
+- Live (`MainWindow.check_live`, shell/5): every `LIVE_MS` (2 s) a connection
+  kept only for it asks the database `changed()`; then the film is read again
+  and, if its shots or scenes differ, the board is rebuilt and every shot
+  that changed or came is marked out of date and queued. Drawings' records
+  alone (the queue's own writes) change nothing on the board.
 - `storyboarder/drawqueue.py` — `DrawQueue(board, state)`: a background thread
   that draws shot after shot with one Blender kept open (the engine's `Vivo`,
   set as `storyboard.VIVO` only while it draws); `want(shot)` (a newer version
@@ -174,7 +180,8 @@ compiled in memory; `STORYBOARDER_LANG` or the system's language).
   folder, never in a film), `recent()`, `add_recent(root)` (8, newest first).
 - `tests/qt_ajuda.py` — the window off screen (`QT_QPA_PLATFORM=offscreen`),
   its settings in a temporary folder; `tests/test_janela.py`,
-  `tests/test_abrir.py`, `tests/test_prancha.py` (`filme_neutro.make(root,
+  `tests/test_abrir.py`, `tests/test_ao_vivo.py` (a second process writes as
+  the writer), `tests/test_prancha.py` (`filme_neutro.make(root,
   three=True)`: three shots in two scenes), `tests/test_fila.py` (the queue with a stand-in
   engine). In tests `storyboard.BLENDER` points at nothing, so no real
   Blender is started, and every window is closed after each test.
