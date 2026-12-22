@@ -155,7 +155,7 @@ if scene.world:
             n.inputs[1].default_value = 0
 ids = np.rint(render("ids", 1)[:, :, 0]).astype(np.int16)
 np.savez(os.path.join(OUT, "passes.npz"), ids=ids, light=light)  # a temporary file: compressing it was 0.5 s
-json.dump({"width": W, "height": H, "blender": bpy.app.version_string, "source": os.path.basename(bpy.data.filepath),
+json.dump({"width": W, "height": H, "blender": bpy.app.version_string, "source": os.environ.get("TRACO_FONTE") or os.path.basename(bpy.data.filepath),
            "camera": cam.name, "layers": [c.name for c in layers], "materials": table, "strokes": lines},
           open(os.path.join(OUT, "strokes.json"), "w"))
 print("TRACO", device, len(lines), "strokes", len(table), "materials")

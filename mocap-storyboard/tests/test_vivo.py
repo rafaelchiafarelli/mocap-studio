@@ -29,7 +29,7 @@ FAKE = textwrap.dedent('''
             open(died, "w").close()
             os._exit(3)
         print("rendering...", flush=True)
-        reply = {"ok": False, "error": "it broke"} if r["script"] == "erro.py" else {"ok": True}
+        reply = {"ok": False, "error": "it broke"} if r["script"] == "erro.py" else {"ok": True, "kept": bool(r["blend"])}
         print("\\x1eANSWER " + json.dumps(reply), flush=True)
 ''')
 
@@ -77,6 +77,14 @@ def test_an_error_in_the_script_is_raised_and_blender_stays(vivo):
         v.run("erro.py", [])
     v.run("monta_quadro.py", [])
     assert v.proc.pid == first
+
+
+def test_it_tells_whether_the_open_scene_was_used(vivo):
+    v, _log = vivo
+    v.run("monta_quadro.py", ["a.json", "board", "a.blend"])
+    assert v.kept is False
+    v.run("traco_blender.py", ["out"], "a.blend")
+    assert v.kept is True
 
 
 def test_close_ends_it(vivo):
