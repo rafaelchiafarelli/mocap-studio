@@ -93,6 +93,7 @@ def render(name, samples):
     r.filepath = path
     scene.cycles.samples = samples
     scene.cycles.use_denoising = samples > 1
+    scene.cycles.denoising_use_gpu = True  # on the CPU it was 2.5 s of a panel (fast-preview/1)
     bpy.ops.render.render(write_still=True)
     img = bpy.data.images.load(path)
     img.colorspace_settings.name = "Non-Color"
@@ -153,7 +154,7 @@ if scene.world:
         if n.type == "BACKGROUND":
             n.inputs[1].default_value = 0
 ids = np.rint(render("ids", 1)[:, :, 0]).astype(np.int16)
-np.savez_compressed(os.path.join(OUT, "passes.npz"), ids=ids, light=light)
+np.savez(os.path.join(OUT, "passes.npz"), ids=ids, light=light)  # a temporary file: compressing it was 0.5 s
 json.dump({"width": W, "height": H, "blender": bpy.app.version_string, "source": os.path.basename(bpy.data.filepath),
            "camera": cam.name, "layers": [c.name for c in layers], "materials": table, "strokes": lines},
           open(os.path.join(OUT, "strokes.json"), "w"))
