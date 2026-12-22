@@ -56,6 +56,17 @@ alongside the first in the same clone. (Git also forbids it: a ref named
 `tasks` and a ref named `tasks/anything` cannot coexist — which is the reason the
 names are flat in the first place.)
 
+**No new working copy without Rafael's consent** (Rafael, 2026-12-22). Work
+in the clones he already has: `mocap-studio` and its repositories beside or
+inside it. Never make a new clone, a `git worktree`, or a copy of a
+repository or of its source anywhere else (another folder, the Windows disk,
+a scratch directory) on your own, not even to run tests or to keep a second
+chain apart. When a separate copy looks needed, stop, say why and where it
+would go, and wait for his yes. A copy made with his yes is removed once its
+work is merged back into the clone it came from. Tools of a repository that
+copy themselves where they run (a Windows test copy, an installed program)
+are not new copies; a new place for one is.
+
 | Level | Branch name | Created from | Corresponds to |
 |---|---|---|---|
 | container | `features` | `dev` | all feature work — integration point below `dev` |
