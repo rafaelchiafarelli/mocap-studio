@@ -8,7 +8,10 @@ from PySide6.QtWidgets import QApplication, QFileDialog, QLabel, QMainWindow, QM
 
 import planos
 import storyboard as engine
+from mocap_contracts.errors import StaleRecord
+
 from storyboarder import film as films, i18n, settings
+from storyboarder.board import Board
 from storyboarder.drawqueue import DrawQueue
 from storyboarder.i18n import _
 
@@ -30,7 +33,9 @@ class MainWindow(QMainWindow):
         self.shots = []    # its shots, in story order (planos.shots)
         self.setWindowTitle(_("Storyboarder"))
         self.tabs = QTabWidget()
-        self.board = placeholder(_("Open a film to see its board: File → Open film…"))
+        self.board = Board()
+        self.board.open_shot.connect(self.open_shot)
+        self.board.reordered.connect(self.reorder)
         self.panel = placeholder(_("A shot's drawing and its parameters, from the Board."))
         self.elements = placeholder(_("The film's characters, sets and props, and their pieces."))
         self.output = placeholder(_("The board as a page or a PDF."))
@@ -90,6 +95,12 @@ class MainWindow(QMainWindow):
         self.queue.drawing.connect(self.on_drawing)
         self.queue.drawn.connect(self.on_done)
         self.queue.failed.connect(self.on_done)
+        self.queue.drawing.connect(lambda sid: self.board.mark(sid, "drawing"))
+        self.queue.drawn.connect(self.board.drawn)
+        self.queue.failed.connect(lambda sid, why: self.board.mark(sid, "failed", why))
+        self.board.show_film(film, self.shots, {})
+        if scene:
+            self.board.show_scene(str(scene))
         for s in self.shots:  # in story order; the ones up to date are only reported
             self.queue.want(s)
         self.setWindowTitle(_("{film} — Storyboarder").format(film=film.root.name))
@@ -100,6 +111,28 @@ class MainWindow(QMainWindow):
         if film.problems:
             self.show_problems()
         return True
+
+    def open_shot(self, sid):
+        self.panel.setText(_("{shot}: its parameters come in the next part of the storyboarder.").format(shot=self.name_of(sid)))
+        self.tabs.setCurrentWidget(self.panel)
+
+    def reorder(self, scene, ids):
+        """A card dragged inside its scene: the new order in the database, the board read again."""
+        try:
+            films.reorder(self.film, ids)
+        except StaleRecord:
+            QMessageBox.information(self, _("Board"), _("The writer changed these shots meanwhile: the board was read again. Drag the card again."))
+        self.reload()
+
+    def reload(self):
+        """The film read again from its database; the board keeps its scroll and marks."""
+        try:
+            film = films.open_film(self.film.root)
+        except films.Refused as e:
+            self.statusBar().showMessage(str(e))
+            return
+        self.film, self.shots = film, planos.shots(film)
+        self.board.show_film(film, self.shots)
 
     def close_queue(self):
         if self.queue is not None:
