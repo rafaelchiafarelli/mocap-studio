@@ -100,7 +100,7 @@ def paint(painter, rect, film, page, number, total, board_dir, per_page=6):
             painter.drawText(frame, Qt.AlignmentFlag.AlignCenter, _("not drawn yet"))
         else:
             scaled = pix.size().scaled(int(frame.width()), int(frame.height()), Qt.AspectRatioMode.KeepAspectRatio)
-            target = QRectF(frame.left() + (frame.width() - scaled.width()) / 2, frame.top(), scaled.width(), scaled.height())
+            target = QRectF(frame.left(), frame.top(), scaled.width(), scaled.height())  # left, as its text
             painter.drawPixmap(target, pix, QRectF(pix.rect()))
             frame = target
         painter.setPen(QPen(ink, max(1.0, 0.15 * u)))
