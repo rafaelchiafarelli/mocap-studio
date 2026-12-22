@@ -211,3 +211,36 @@ msgstr "em uso: {value}"
 
 msgid "— in use: {value}"
 msgstr "— em uso: {value}"
+
+msgid "Edited by hand in Blender: its parameters no longer change the drawing."
+msgstr "Editado à mão no Blender: os parâmetros não mudam mais o desenho."
+
+msgid "Open in Blender"
+msgstr "Abrir no Blender"
+
+msgid "✋ edited by hand"
+msgstr "✋ editado à mão"
+
+msgid "Not drawn yet: wait for its drawing, then open it in Blender."
+msgstr "Ainda não desenhado: espere o desenho e depois abra no Blender."
+
+msgid "Blender could not be started: {why}"
+msgstr "Não foi possível abrir o Blender: {why}"
+
+msgid "Opened in Blender: save there and the drawing follows."
+msgstr "Aberto no Blender: salve lá e o desenho acompanha."
+
+msgid "Rebuild from the parameters…"
+msgstr "Montar de novo pelos parâmetros…"
+
+msgid "Rebuild from the parameters"
+msgstr "Montar de novo pelos parâmetros"
+
+msgid "Build {shot} again from its parameters? The scene edited by hand is kept beside it, renamed."
+msgstr "Montar {shot} de novo pelos parâmetros? A cena editada à mão fica guardada ao lado, com outro nome."
+
+msgid "The scene could not be renamed (is it open in Blender? close it there first): {why}"
+msgstr "Não foi possível renomear a cena (está aberta no Blender? feche lá antes): {why}"
+
+msgid "The scene edited by hand is kept as {name}."
+msgstr "A cena editada à mão ficou guardada como {name}."
