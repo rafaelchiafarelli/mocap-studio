@@ -8,4 +8,4 @@
 **Done when:** Rafael has judged the result. The original film is not touched.
 
 **Notes:**
-- Run 2026-12-22 on `G:\mocap-studio-downloads\review\2026-12-22\copia_yara` (converted) beside `copia_yara_arquivos` (files only): 16 bible items, 21 scenes, 1 shot, 78 history lines in; the export gave back every writer file; a second run changed nothing; `pecas.json` in (3 pieces, 4 light states); the same shot from both; the same drawing, byte for byte. Waiting for Rafael's judgement.
+- Run 2026-12-22 on `G:\mocap-studio-downloads\review\2026-12-22\copia_yara` (converted) beside `copia_yara_arquivos` (files only): 16 bible items, 21 scenes, 1 shot, 78 history lines in; the export gave back every writer file; a second run changed nothing; `pecas.json` in (3 pieces, 4 light states); the same shot from both; the same drawing, byte for byte. Rafael approved it the same day (go-ahead for the film itself).
