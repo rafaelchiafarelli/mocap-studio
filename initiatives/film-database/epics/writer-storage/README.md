@@ -17,7 +17,7 @@
 7. **change-over**: Yara and TicTac marked as kept in the database, their old JSON files moved aside; the installer.
 8. **gate**: Rafael edits a scene in the writer and its shots in the storyboarder for a session; nothing is lost.
 
-Until 7, the films are still the files' (the installed writer saves them, `storyboard.bat` converts before drawing); 2-6 are built and tested on neutral films.
+Since 7 (2026-12-22) Yara and TicTac are kept in their databases, their old files in `arquivos-antes-do-banco/`; the writer `2026.12.22` saves there and `storyboard.bat` reads there. Next: 8, Rafael's gate.
 
 ## Decided by Rafael, 2026-12-22
 
