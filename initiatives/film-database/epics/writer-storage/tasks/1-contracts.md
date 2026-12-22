@@ -10,3 +10,6 @@
 - Release `v0.9.0`: CHANGELOG, tag, push (D1).
 
 **Done when:** tests; the fixtures of `film-v1` and `film-tables-v1` gain the new fields; the converter fills `folder` from where each `item.json` is.
+
+**Notes:**
+- 2026-12-22: folder, storage mark and the converter's refusal done and merged into `mocap-contracts` `dev` (with all of `film-database` and `film-migration/converter`), not pushed. The release waits for one answer: `dev` also holds `human_model.harpia`, marked "not tagged yet: waiting for Rafael's review".
