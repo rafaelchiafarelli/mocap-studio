@@ -11,7 +11,7 @@ import storyboard as engine
 from mocap_contracts import db
 from mocap_contracts.errors import DatabaseBusy, StaleRecord
 
-from storyboarder import film as films, i18n, settings
+from storyboarder import film as films, i18n, settings, single
 from storyboarder.board import Board
 from storyboarder.drawqueue import DrawQueue
 from storyboarder.i18n import _
@@ -37,6 +37,8 @@ class MainWindow(QMainWindow):
         self.live = QTimer(self)
         self.live.setInterval(LIVE_MS)
         self.live.timeout.connect(self.check_live)
+        self.listener = single.Listener(self)  # a second start on this film comes here (shell/6)
+        self.listener.asked.connect(self.come_forward)
         self.setWindowTitle(_("Storyboarder"))
         self.tabs = QTabWidget()
         self.board = Board()
@@ -108,6 +110,7 @@ class MainWindow(QMainWindow):
         self.watch = db.open(film.database, program="storyboarder")
         self.watch.changed()  # from now on
         self.live.start()
+        self.listener.listen(film.root)
         if scene:
             self.board.show_scene(str(scene))
         for s in self.shots:  # in story order; the ones up to date are only reported
@@ -120,6 +123,17 @@ class MainWindow(QMainWindow):
         if film.problems:
             self.show_problems()
         return True
+
+    def come_forward(self, scene):
+        """A second start on this film: to the front, at its scene."""
+        if self.isMinimized():
+            self.showNormal()
+        self.show()
+        self.raise_()
+        self.activateWindow()
+        if scene:
+            self.tabs.setCurrentWidget(self.board)
+            self.board.show_scene(scene)
 
     def open_shot(self, sid):
         self.panel.setText(_("{shot}: its parameters come in the next part of the storyboarder.").format(shot=self.name_of(sid)))
@@ -212,6 +226,7 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, event):
         self.close_queue()
+        self.listener.stop()
         settings.store().setValue("window/geometry", self.saveGeometry())
         super().closeEvent(event)
 
@@ -226,6 +241,8 @@ def parse(argv):
 def main(argv=None):
     args = parse(sys.argv[1:] if argv is None else argv)
     app = QApplication.instance() or QApplication(sys.argv[:1])
+    if args.film and single.hand_over(args.film, args.cena):
+        return 0  # the window already showing this film takes it
     i18n.install()
     w = MainWindow()
     w.show()

@@ -143,7 +143,18 @@ compiled in memory; `STORYBOARDER_LANG` or the system's language).
   Film problems…, Quit), Help (About); tabs Board, Panel, Elements, Output;
   status bar; the window's place kept. `open_film(root, scene)` shows a film
   or says why not; its problems in a dialog. `parse`, `main` (a film on the
-  command line is opened).
+  command line is opened, at `--cena`'s row; if a window already shows that
+  film, it is handed the scene and no second window opens).
+  `come_forward(scene)`: to the front, on the Board at that scene.
+- `storyboarder/single.py` — one window per film (shell/6): `name(root)`, a
+  local socket name from the film folder's real path (any spelling, the
+  case on Windows ignored); `hand_over(root, scene)` sends `{"cena": …}` to
+  the window listening there and waits for its `ok` (Windows' pipes lose a
+  message left before it is read), False when none listens; `Listener`
+  (`listen(root)`, `stop()`, signal `asked(scene)`) is the window's side;
+  it leaves the name to another window already on that film. The writer's
+  Script → Open in the storyboarder starts `storyboarder.bat`, so a second
+  click comes here.
 - `storyboarder/film.py` — `open_film(root)`: the engine's Film read from its
   database, or `Refused` with the reason in words: no or unreadable
   `film.json`, a film still in files, a Windows disk from WSL, a busy
@@ -183,7 +194,8 @@ compiled in memory; `STORYBOARDER_LANG` or the system's language).
   `tests/test_abrir.py`, `tests/test_ao_vivo.py` (a second process writes as
   the writer), `tests/test_prancha.py` (`filme_neutro.make(root,
   three=True)`: three shots in two scenes), `tests/test_fila.py` (the queue with a stand-in
-  engine). In tests `storyboard.BLENDER` points at nothing, so no real
+  engine), `tests/test_uma_janela.py` (the second start is a real second
+  process). In tests `storyboard.BLENDER` points at nothing, so no real
   Blender is started, and every window is closed after each test.
 
 ### Windows
@@ -191,7 +203,10 @@ compiled in memory; `STORYBOARDER_LANG` or the system's language).
 From WSL, with `MOCAP_CONTRACTS` as above:
 
 - `windows/install.sh` — puts the engine, `mocap-contracts` and a venv in
-  `%LOCALAPPDATA%\mocap-storyboard-dev\` and writes `storyboard.bat` there.
+  `%LOCALAPPDATA%\mocap-storyboard-dev\` and writes `storyboard.bat` there,
+  and `storyboarder.bat [<film root> [--cena n]]`, the window (`pythonw -m
+  storyboarder` through `start`, so it returns at once and shows no
+  console).
   From then on it needs no WSL. Run it again after changing the engine.
   It reads the film's database only, where the writer saves (film-database
   writer-storage); nothing is converted before drawing.
