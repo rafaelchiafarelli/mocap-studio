@@ -75,6 +75,12 @@ no record is never rebuilt, and a run cut short is finished by the next one.
   character, prop or mark of the set; Portuguese or English), point of view
   and lens. What has no piece enters as a mannequin or a labelled box.
 - `scripts/storyboard.py` — runs both and the line engine, and writes the page.
+- `scripts/migrar.py <film root> [--fazer]` — once per film, after the
+  writer's files were converted (`python -m mocap_contracts.film_convert`):
+  `pecas.json` to the pieces, light states and settings, `estado.json` to the
+  drawings, only into empty tables; then renames them `*.migrado`. Without
+  `--fazer`, what it would bring. Until then the engine, reading the database,
+  says that the pieces are missing.
 - `scripts/pecas_banco.py` — `pecas.json` to the storyboard's tables of the film
   database and back, nothing dropped in silence; the engine reads the pieces
   from the database through it.
@@ -150,6 +156,8 @@ Open:
   measured, 2026-12-21), so drawings can't be compared by hash.
 - `monta_quadro.py`: a shot with no set and no subject has nothing to frame,
   so medium and close-up come out the same.
+- `tests/para_o_banco.py` moves a test film into its database the real way:
+  the converter, then `migrar.py`.
 - The tests use stand-ins for Blender and the tracer. Checked by hand on a copy
   of a film on 2026-12-21: files and database, a scene edited in Blender, runs
   killed at eight moments.

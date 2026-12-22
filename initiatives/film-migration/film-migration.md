@@ -1,6 +1,6 @@
 # film-migration — from a folder of files to the database
 
-**Status:** Planned 2026-12-21; `converter` and `real-film` tasks written 2026-12-22 (`epics/README.md`). Comes right after `film-database` epics 1-4 (Rafael, 2026-12-21), before the storyboarder's screens.
+**Status:** Planned 2026-12-21; `converter` and `real-film` tasks written 2026-12-22 (`epics/README.md`); `converter` done, a copy of the real film converted, waiting for Rafael's judgement. Comes right after `film-database` epics 1-4 (Rafael, 2026-12-21), before the storyboarder's screens.
 
 **Goal:** an existing film enters the database whole, and can come back out.
 

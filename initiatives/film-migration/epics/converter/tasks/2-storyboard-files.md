@@ -11,3 +11,6 @@
 
 **Done when:**
 - Tests: into empty tables, refused when they have records, the engine draws nothing again after it.
+
+**Notes:**
+- Done 2026-12-22.

@@ -23,3 +23,6 @@
 **Done when:**
 - Tests on a neutral film: plan, convert, convert again (nothing), change a file and convert (only that), a shot with storyboard data kept, broken file, history that doesn't match.
 - On a copy of the real film, reading only the original: the export gives the same files.
+
+**Notes:**
+- Done 2026-12-22 in `mocap-contracts` (branch `film-migration`; the flat container branches were taken by `film-database` in that clone, so the chain is `film-migration → converter → 1-writer-files`). A film file with Windows line ends is no difference.

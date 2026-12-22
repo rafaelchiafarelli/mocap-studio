@@ -117,6 +117,8 @@ class Film:
         # the files' order, which decides between two in the same place
         self.annotations.sort(key=lambda a: ca.file_name(a.id))
         self.pieces = pecas_banco.data(d.storyboard_settings.list() + d.pieces.list() + d.light_states.list(), everything=True)
+        if not self.pieces and (self.root / "storyboard" / "pecas.json").exists():
+            self.problems.append("pecas.json ainda não está no banco: rode migrar.py, ou os quadros saem sem as peças")
 
     def read(self, kind, path):
         try:
