@@ -33,7 +33,7 @@ Rules specific to this repository:
 |---|---|
 | [film-database](film-database/film-database.md) | Under way — proof done 2026-12-21, tasks written — one Harpia database for the writer and the storyboarder; who owns each piece of data |
 | [film-migration](film-migration/film-migration.md) | Planned 2026-12-21, outlined — an existing film's files into the database, and back |
-| [storyboarder-ui](storyboarder-ui/storyboarder-ui.md) | Planned 2026-12-21; PySide6, English + pt-BR, stays here (2026-12-22); fast-preview tasks written — the storyboard as a program: board, panel, elements |
+| [storyboarder-ui](storyboarder-ui/storyboarder-ui.md) | Planned 2026-12-21; PySide6, English + pt-BR, stays here (2026-12-22); fast-preview done — the storyboard as a program: board, panel, elements |
 | [piece-library](piece-library/piece-library.md) | Planned 2026-12-21, outlined — reusable `.blend` pieces, local, with a copy in Google Drive |
 | [ai-pieces](ai-pieces/ai-pieces.md) | Planned 2026-12-21, outlined — pieces made by AI, any provider |
 | [free-models](free-models/free-models.md) | Planned 2026-12-21, outlined — free model sites, only licenses that allow commercial use |

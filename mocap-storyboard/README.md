@@ -37,10 +37,24 @@ in the film root (`storyboard/pecas/`, `cenas/`, `scripts/`).
 - `scripts/traco_blender.py` — runs inside Blender 5.2.2: Line Art strokes,
   material ids and the light on a white surface, from the panel's camera.
   Pieces linked as collection instances are made real in memory; no `.blend`
-  is written.
+  is written. The light pass is denoised on the GPU (on the CPU it was 2.5 s
+  of a panel): so two drawings of one shot are never the same pixels, about
+  0.01% of them differ.
 - `scripts/traco_svg.py` — turns that into the SVG: flat colours, shadows,
   lights (warm and cold apart), hatching, one line layer per collection, and
   motion marks with `--tremor <layer>`. Needs `opencv-python-headless`, `numpy`.
+  `main(argv)` can be called again in one process: its randomness starts over
+  each time.
+- `scripts/blender_vivo.py` — a Blender kept open (storyboarder-ui
+  fast-preview/2): reads one JSON request per line on stdin (a script of
+  these, its arguments, the `.blend` to open first) and answers each with a
+  line starting with `\x1eANSWER` on stdout; runs each script as it runs
+  alone. `storyboard.py`'s `Vivo` starts it, sends one request at a time, and
+  starts it again if it died, asking once more. The scene `monta_quadro.py`
+  just saved stays open and is drawn as it is, not read again (known by the
+  file's size and time, which the engine's rename keeps; `TRACO_FONTE` gives
+  `traco_blender.py` the file's name), and `monta_quadro.py` keeps each
+  mannequin's shape by where it stands, its height and reach (fast-preview/3).
 
 ```bash
 blender -b panel.blend --factory-startup --python traco_blender.py -- <folder>
@@ -49,14 +63,16 @@ python3 traco_svg.py <folder> panel.svg [--tremor <collection>]
 
 What the `.blend` must have: one top-level collection per drawing layer, a
 camera, lights; each material's viewport colour is its ink colour, and a
-material named `*_luz` is drawn as lit. About 9 s per panel on the RTX 4080.
+material named `*_luz` is drawn as lit. About 8 s per panel on the RTX 4080 before the GPU denoiser (fast-preview/1).
 
 ### From the writer's shots to the storyboard (2026-12-20)
 
-On Windows, `storyboard.bat <film root> [--cena 1 ...] [--tudo]` (made by
+On Windows, `storyboard.bat <film root> [--cena 1 ...] [--tudo] [--vivo]` (made by
 `windows/install.sh`, see "Windows") draws every Shot annotation of the film.
 No AI, no tokens; about 3 s per panel, three at a time. It writes only under
-`<film root>/storyboard/`: `cenas/<scene>_S<n>.blend`,
+`<film root>/storyboard/`; with `--vivo`, one Blender kept open for the whole run
+and the ink in the same process (a panel 4.4 s instead of 8.3 s, alone, on the
+neutral film): `cenas/<scene>_S<n>.blend`,
 `quadros/<scene>_S<n>.svg` and `.png`, `storyboard.html`; and the drawings'
 records, in the film's database (`drawings`) or, for a film that has none, in
 `estado.json`. Only what changed is redone, a `.blend` edited by hand or with
@@ -75,6 +91,20 @@ no record is never rebuilt, and a run cut short is finished by the next one.
   character, prop or mark of the set; Portuguese or English), point of view
   and lens. What has no piece enters as a mannequin or a labelled box.
 - `scripts/storyboard.py` — runs both and the line engine, and writes the page.
+- `scripts/filme_neutro.py <empty folder>` — a neutral film in its database:
+  one scene, one shot of a character (a mannequin) with a prop (a box). For
+  measuring and trying the engine; nothing of a real film
+  (`tests/test_filme_neutro.py`).
+- `scripts/medir.py <film root> | --neutro <empty folder> [--vezes 5] [--vivo]`
+  — where a panel's time goes: the film's first shot built and drawn N times,
+  the seconds of each step (Blender's start measured alone, building, lines
+  and passes, ink, PNG, the rest) and the medians (storyboarder-ui
+  fast-preview/1); `--vivo` with one Blender kept open. `--comparar`: every
+  shot drawn both ways, the same drawing within `TOLERANCE` (0.1% of the
+  pixels, almost none by more than 64 of 255). `--mudancas [--vezes 10]
+  [--saida <folder>]`: the first shot's camera changed N times with Blender
+  kept open, each step timed, the first three compared with a new Blender's
+  drawing; `--saida` keeps every drawing for looking at.
 - `scripts/migrar.py <film root> [--fazer]` — once per film, after the
   writer's files were converted (`python -m mocap_contracts.film_convert`):
   `pecas.json` to the pieces, light states and settings, `estado.json` to the

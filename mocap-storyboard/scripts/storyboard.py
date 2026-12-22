@@ -1,6 +1,6 @@
 """The film's storyboard from its shots. No AI, no tokens.
 
-python storyboard.py <film root> [--cena 1 ...] [--tudo]
+python storyboard.py <film root> [--cena 1 ...] [--tudo] [--vivo]
 
 For each shot: storyboard/cenas/<scene>_S<n>.blend, then
 storyboard/quadros/<scene>_S<n>.svg and .png, and storyboard/storyboard.html
@@ -9,6 +9,9 @@ A .blend edited by hand is never rebuilt: it is only drawn again.
 Never writes outside <film root>/storyboard/, but for the drawings' records in
 the film's database; a film with no database yet has them in estado.json.
 Runs on Windows; from WSL only while the film has no database.
+--vivo: one Blender kept open for the whole run (blender_vivo.py) and the ink
+in this process, instead of new ones for each panel (storyboarder-ui
+fast-preview/2); the drawings are the same.
 """
 import argparse
 import hashlib
@@ -41,7 +44,69 @@ def path_for_blender(p):
     return subprocess.run(["wslpath", "-w", str(p)], capture_output=True, text=True, check=True).stdout.strip()
 
 
+class Vivo:
+    """One Blender kept open (blender_vivo.py), one request at a time. A Blender
+    that died is started again and the request sent once more."""
+
+    ANSWER = "\x1eANSWER "
+
+    def __init__(self):
+        self.lock, self.proc = threading.Lock(), None
+
+    def command(self):
+        return [BLENDER, "-b", "--factory-startup", "--python", path_for_blender(HERE / "blender_vivo.py")]
+
+    def start(self):
+        self.proc = subprocess.Popen(self.command(), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                     text=True, encoding="utf-8", errors="replace", bufsize=1,
+                                     cwd="/mnt/c" if not WINDOWS and BLENDER.endswith(".exe") else HERE)
+        self.lines = []
+        if self.reply() is None:
+            raise RuntimeError("o Blender não abriu: " + "".join(self.lines[-12:]))
+
+    def reply(self):
+        """The next answer, or None if Blender closed; what it printed besides is kept for errors."""
+        for line in self.proc.stdout:
+            if line.startswith(self.ANSWER):
+                return json.loads(line[len(self.ANSWER):])
+            self.lines = (self.lines + [line])[-40:]
+        return None
+
+    def run(self, script, tail, blend=None):
+        request = json.dumps({"script": script, "args": tail, "blend": blend}) + "\n"  # ASCII: the pipe may not be UTF-8
+        with self.lock:
+            for attempt in (1, 2):
+                if self.proc is None or self.proc.poll() is not None:
+                    self.start()
+                try:
+                    self.proc.stdin.write(request)
+                    self.proc.stdin.flush()
+                    got = self.reply()
+                except OSError:
+                    got = None
+                if got is not None:
+                    break
+                self.proc = None  # it died: once more, in a new one
+            if got is None:
+                raise RuntimeError("o Blender fechou duas vezes: " + "".join(self.lines[-12:]))
+            if not got["ok"]:
+                raise RuntimeError(got["error"])
+            self.kept = got.get("kept", False)
+
+    def close(self):
+        if self.proc and self.proc.poll() is None:
+            self.proc.stdin.write("\n")
+            self.proc.stdin.flush()
+            self.proc.wait(30)
+
+
+VIVO = None  # a Vivo when the run asked for it (--vivo)
+INK = threading.Lock()
+
+
 def blender(*args, script, tail):
+    if VIVO:
+        return VIVO.run(script, tail, args[0] if args else None)
     cmd = [BLENDER, "-b", *args, "--factory-startup", "--python-exit-code", "1", "--python", path_for_blender(HERE / script), "--", *tail]
     r = subprocess.run(cmd, capture_output=True, text=True, errors="replace", cwd="/mnt/c" if not WINDOWS and BLENDER.endswith(".exe") else HERE)
     if r.returncode:
@@ -163,8 +228,13 @@ def draw(shot, board, state, everything):
         now["scene"] = digest(blend)
         if everything or done or not svg.exists() or not png.exists() or outdated(old, now):
             blender(path_for_blender(blend), script="traco_blender.py", tail=[path_for_blender(tmp)])
-            cmd = [sys.executable, str(HERE / "traco_svg.py"), str(tmp), str(tmp / "quadro.svg"), "--camera", shot["movimento"]]
-            subprocess.run(cmd + (["--tremor", "personagens"] if tremor else []), check=True, capture_output=True, text=True)
+            ink = [str(tmp), str(tmp / "quadro.svg"), "--camera", shot["movimento"]] + (["--tremor", "personagens"] if tremor else [])
+            if VIVO:
+                import traco_svg
+                with INK:
+                    traco_svg.main(ink)
+            else:
+                subprocess.run([sys.executable, str(HERE / "traco_svg.py"), *ink], check=True, capture_output=True, text=True)
             import resvg_py
             image = bytes(resvg_py.svg_to_bytes(svg_path=str(tmp / "quadro.svg")))
             for f, content in ((svg, (tmp / "quadro.svg").read_bytes()), (png, image)):  # whole or not at all
@@ -208,7 +278,10 @@ def main():
     a.add_argument("filme")
     a.add_argument("--cena", nargs="*")
     a.add_argument("--tudo", action="store_true")
+    a.add_argument("--vivo", action="store_true", help="one Blender kept open for the whole run")
     a = a.parse_args()
+    global VIVO
+    VIVO = Vivo() if a.vivo else None
     film = planos.open_film(a.filme)
     board = film.root / "storyboard"
     (board / "quadros").mkdir(parents=True, exist_ok=True)
@@ -236,6 +309,8 @@ def main():
             print(f"{s['nome']}: {' e '.join(done) or ('ERRO' if failed else 'sem mudança')}", flush=True)
             for w in warn:
                 print("   aviso:", w)
+    if VIVO:
+        VIVO.close()
     sheet(shots, notes, film, board)
     print("Pronto:", path_for_blender(board / "storyboard.html"))
     return 1 if bad else 0
