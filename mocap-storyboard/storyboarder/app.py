@@ -11,9 +11,10 @@ import storyboard as engine
 from mocap_contracts import db
 from mocap_contracts.errors import DatabaseBusy, StaleRecord
 
-from storyboarder import film as films, i18n, settings, single
+from storyboarder import film as films, i18n, settings, shot as shot_fields, single
 from storyboarder.board import Board
 from storyboarder.drawqueue import DrawQueue
+from storyboarder.panel import Panel
 from storyboarder.i18n import _
 
 VERSION = "0.1"
@@ -44,7 +45,9 @@ class MainWindow(QMainWindow):
         self.board = Board()
         self.board.open_shot.connect(self.open_shot)
         self.board.reordered.connect(self.reorder)
-        self.panel = placeholder(_("A shot's drawing and its parameters, from the Board."))
+        self.panel = Panel()  # panel/2
+        self.panel.edited.connect(self.edit_shot)
+        self.panel.step.connect(self.step_shot)
         self.elements = placeholder(_("The film's characters, sets and props, and their pieces."))
         self.output = placeholder(_("The board as a page or a PDF."))
         for w, name in ((self.board, _("Board")), (self.panel, _("Panel")), (self.elements, _("Elements")), (self.output, _("Output"))):
@@ -106,6 +109,10 @@ class MainWindow(QMainWindow):
         self.queue.drawing.connect(lambda sid: self.board.mark(sid, "drawing"))
         self.queue.drawn.connect(self.board.drawn)
         self.queue.failed.connect(lambda sid, why: self.board.mark(sid, "failed", why))
+        self.queue.drawing.connect(lambda sid: self.panel.mark(sid, "drawing"))
+        self.queue.drawn.connect(self.panel.drawn)
+        self.queue.failed.connect(lambda sid, why: self.panel.mark(sid, "failed", why))
+        self.panel.clear()
         self.board.show_film(film, self.shots, {})
         self.watch = db.open(film.database, program="storyboarder")
         self.watch.changed()  # from now on
@@ -136,8 +143,51 @@ class MainWindow(QMainWindow):
             self.board.show_scene(scene)
 
     def open_shot(self, sid):
-        self.panel.setText(_("{shot}: its parameters come in the next part of the storyboarder.").format(shot=self.name_of(sid)))
+        """A board card double-clicked: the shot in the Panel tab."""
+        self.panel.say("")
+        self.show_panel(sid)
         self.tabs.setCurrentWidget(self.panel)
+
+    def show_panel(self, sid):
+        s = next((x for x in self.shots if x["id"] == sid), None)
+        if s is None or self.film is None:
+            return
+        shown = self.board.shots.get(sid, s)
+        if shown.get("avisos_desenho") is not None:
+            s = dict(s, avisos_desenho=shown["avisos_desenho"])
+        self.panel.show_shot(self.film, s, self.film.pictures.get(sid), self.film.root / "storyboard",
+                             self.board.marks.get(sid, ("drawn", "")))
+
+    def step_shot(self, by):
+        """Previous / next shot in board order."""
+        ids = [s["id"] for s in self.shots]
+        if self.panel.sid in ids:
+            i = ids.index(self.panel.sid) + by
+            if 0 <= i < len(ids):
+                self.panel.say("")
+                self.show_panel(ids[i])
+
+    def edit_shot(self, sid, new):
+        """A control changed: written as the storyboarder, the film read again,
+        the shot drawn again before the rest (panel/2)."""
+        try:
+            shot_fields.change(self.film, sid, new)
+        except ValueError as e:
+            self.panel.say(str(e))
+            self.show_panel(sid)
+            return
+        except (StaleRecord, DatabaseBusy):
+            self.panel.say(_("The writer was saving this shot: it was read again. Change it again."))
+            self.reload()
+            self.show_panel(sid)
+            return
+        self.panel.say("")
+        self.reload()
+        s = next((x for x in self.shots if x["id"] == sid), None)
+        if s is not None and self.queue is not None:
+            self.board.mark(sid, "out of date")
+            self.queue.want(s, first=True)
+        self.show_panel(sid)
 
     def reorder(self, scene, ids):
         """A card dragged inside its scene: the new order in the database, the board read again."""
@@ -183,7 +233,12 @@ class MainWindow(QMainWindow):
             self.board.marks[s["id"]] = ("out of date", "")
         self.board.show_film(film, shots)
         for s in changed:
-            self.queue.want(s)
+            self.queue.want(s, first=s["id"] == self.panel.sid)
+        if self.panel.sid is not None:
+            if any(s["id"] == self.panel.sid for s in shots):
+                self.show_panel(self.panel.sid)  # what is being typed stays
+            else:
+                self.panel.clear()
 
     def close_queue(self):
         self.live.stop()

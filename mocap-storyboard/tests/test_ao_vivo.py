@@ -44,7 +44,7 @@ def window(qt, tmp_path):
     w.open_film(root)
     w.queue.close()
     wanted = []
-    w.queue = type("Q", (), {"want": lambda self, s: wanted.append(s["id"]), "close": lambda self: None,
+    w.queue = type("Q", (), {"want": lambda self, s, first=False: wanted.append(s["id"]), "close": lambda self: None,
                              "pending": lambda self: []})()
     w.wanted, w.root = wanted, root
     return w
