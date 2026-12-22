@@ -6,7 +6,10 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import QApplication, QFileDialog, QLabel, QMainWindow, QMessageBox, QTabWidget
 
+import planos
+import storyboard as engine
 from storyboarder import film as films, i18n, settings
+from storyboarder.drawqueue import DrawQueue
 from storyboarder.i18n import _
 
 VERSION = "0.1"
@@ -23,6 +26,8 @@ class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.film = None  # the engine's planos.Film, read from its database
+        self.queue = None  # its DrawQueue
+        self.shots = []    # its shots, in story order (planos.shots)
         self.setWindowTitle(_("Storyboarder"))
         self.tabs = QTabWidget()
         self.board = placeholder(_("Open a film to see its board: File → Open film…"))
@@ -75,7 +80,18 @@ class MainWindow(QMainWindow):
         except films.Refused as e:
             QMessageBox.warning(self, _("Open film"), str(e))
             return False
+        self.close_queue()
         self.film = film
+        self.shots = planos.shots(film)
+        board = film.root / "storyboard"
+        for d in ("quadros", "cenas"):
+            (board / d).mkdir(parents=True, exist_ok=True)
+        self.queue = DrawQueue(board, engine.StateTable(film.database))
+        self.queue.drawing.connect(self.on_drawing)
+        self.queue.drawn.connect(self.on_done)
+        self.queue.failed.connect(self.on_done)
+        for s in self.shots:  # in story order; the ones up to date are only reported
+            self.queue.want(s)
         self.setWindowTitle(_("{film} — Storyboarder").format(film=film.root.name))
         self.statusBar().showMessage(str(film.root))
         settings.add_recent(film.root)
@@ -84,6 +100,23 @@ class MainWindow(QMainWindow):
         if film.problems:
             self.show_problems()
         return True
+
+    def close_queue(self):
+        if self.queue is not None:
+            self.queue.close()
+            self.queue = None
+
+    def name_of(self, sid):
+        return next((s["nome"] for s in self.shots if s["id"] == sid), sid)
+
+    def on_drawing(self, sid):
+        waiting = len(self.queue.pending()) - 1 if self.queue else 0
+        self.statusBar().showMessage(_("Drawing {shot}…").format(shot=self.name_of(sid))
+                                     + (_(" ({n} waiting)").format(n=waiting) if waiting > 0 else ""))
+
+    def on_done(self, sid, *_rest):
+        if self.queue is not None and not self.queue.pending():
+            self.statusBar().showMessage(str(self.film.root))
 
     def show_problems(self):
         if self.film is not None:
@@ -104,6 +137,7 @@ class MainWindow(QMainWindow):
             self.resize(1280, 800)
 
     def closeEvent(self, event):
+        self.close_queue()
         settings.store().setValue("window/geometry", self.saveGeometry())
         super().closeEvent(event)
 

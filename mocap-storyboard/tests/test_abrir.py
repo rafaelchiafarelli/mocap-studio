@@ -87,3 +87,15 @@ def test_the_film_problems_are_shown(qt, tmp_path, said, monkeypatch):
     w = sb.MainWindow()
     w.open_film(root)
     assert said == ["pecas.json ainda não está no banco"] and w.problems_action.isEnabled()
+
+
+def test_opening_a_film_queues_its_shots_for_drawing(qt, tmp_path, said):
+    from test_fila import wait
+    root = filme_neutro.make(tmp_path / "f")
+    w = sb.MainWindow()
+    failed = []
+    w.open_film(root)
+    w.queue.failed.connect(lambda sid, why: failed.append(sid))
+    assert wait(lambda: failed == ["annotation-w-1"])  # queued; drawing fails: no Blender in tests
+    w.close()
+    assert w.queue is None

@@ -97,3 +97,9 @@ msgstr "Problemas do filme"
 
 msgid "{n} problems in {film}:"
 msgstr "{n} problemas em {film}:"
+
+msgid "Drawing {shot}…"
+msgstr "Desenhando {shot}…"
+
+msgid " ({n} waiting)"
+msgstr " ({n} na fila)"

@@ -21,9 +21,16 @@ def app():
 
 @pytest.fixture
 def qt(tmp_path, monkeypatch):
-    """The QApplication, the settings in tmp_path, English texts."""
+    """The QApplication, the settings in tmp_path, English texts, and no real
+    Blender: a film opened in a test is queued for drawing, which then fails."""
+    import storyboard as engine
+    monkeypatch.setattr(engine, "BLENDER", str(tmp_path / "no-blender-in-tests"))
     QSettings.setPath(QSettings.Format.IniFormat, QSettings.Scope.UserScope, str(tmp_path / "settings"))
     from storyboarder import i18n
     i18n.install("en")
     yield app()
+    for w in app().topLevelWidgets():  # a window's drawing queue stops with it
+        w.close()
+        w.deleteLater()
+    app().processEvents()
     i18n.install("en")
