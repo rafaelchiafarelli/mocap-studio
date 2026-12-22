@@ -1,0 +1,60 @@
+# The storyboarder's texts in Brazilian Portuguese (storyboarder-ui shell).
+# English is in the code; storyboarder/i18n.py reads this file as it is.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: pt_BR\n"
+
+msgid "Storyboarder"
+msgstr "Storyboarder"
+
+msgid "Open a film to see its board: File → Open film…"
+msgstr "Abra um filme para ver a prancha: Arquivo → Abrir filme…"
+
+msgid "A shot's drawing and its parameters, from the Board."
+msgstr "O desenho de um quadro e seus parâmetros, a partir da Prancha."
+
+msgid "The film's characters, sets and props, and their pieces."
+msgstr "Os personagens, cenários e objetos do filme, e suas peças."
+
+msgid "The board as a page or a PDF."
+msgstr "A prancha como página ou PDF."
+
+msgid "Board"
+msgstr "Prancha"
+
+msgid "Panel"
+msgstr "Quadro"
+
+msgid "Elements"
+msgstr "Elementos"
+
+msgid "Output"
+msgstr "Saída"
+
+msgid "No film open"
+msgstr "Nenhum filme aberto"
+
+msgid "&File"
+msgstr "&Arquivo"
+
+msgid "&Open film…"
+msgstr "&Abrir filme…"
+
+msgid "Recent films"
+msgstr "Filmes recentes"
+
+msgid "&Quit"
+msgstr "&Sair"
+
+msgid "&Help"
+msgstr "A&juda"
+
+msgid "&About"
+msgstr "&Sobre"
+
+msgid "About"
+msgstr "Sobre"
+
+msgid "Storyboarder {version}: the film's storyboard from its shots."
+msgstr "Storyboarder {version}: o storyboard do filme a partir dos seus planos."
