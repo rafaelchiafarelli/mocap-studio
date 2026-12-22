@@ -2,23 +2,26 @@
 
 **Goal:** the writer keeps its screens and its behaviour, and its records (bible, notes, shots, scenes, settings, ids, history) live in the film's database instead of JSON files, so the storyboarder can work on the same film at the same time. `script.fountain` stays a file.
 
-**What makes it small:** every record the writer writes goes through one function, `Film.writeText(rel, text, by)` (`mocap-writer/trelby/film.py`), and is read by a few loaders (`Bible.load`, `Annotations.load`, `scriptsettings`, `frontmatter`, `sync`, `Film.newId`, `Film.changes`). The plan puts a store behind them: the files as today, or the database. The screens don't change.
+**Only the database** (Rafael, 2026-12-22): the only films written with the old writer, Yara and TicTac, were converted on 2026-12-22. So the writer keeps no second way of saving: it reads and saves the database only, a new film is born with one, and a film still in files is refused with the command that converts it.
 
-**Order:** 1 → 2 → 3 → 4 → 5 → 6. Tasks 1 and 2 change nothing a user sees; 3-4 work only on a film marked as kept in the database; 5 is the day a film changes over; 6 is the gate.
+**What makes it small:** every record the writer writes goes through `Film.writeText(rel, text, by)` (`mocap-writer/trelby/film.py`), and is read by a few loaders (`Bible.load`, `Annotations.load`, `scriptsettings`, `frontmatter`, `sync`, `Film.newId`, `Film.changes`). They change underneath; the screens don't.
 
-## Tasks
+## Tasks, in order
 
-1. **contracts** (`mocap-contracts`): what the database still lacks for the writer, and a release.
-2. **store** (`mocap-writer`): the files behind one interface, no change of behaviour.
-3. **database-store** (`mocap-writer`): the same interface on the database.
-4. **history-and-review** (`mocap-writer`): revert, review and the change log from the database.
-5. **live** (`mocap-writer`): seeing the storyboarder's changes, and two saves of one record.
-6. **change-over** (`mocap-writer` + `mocap-contracts`): a film moves to the database, once; with `film-migration/opening-old-films`.
-7. **gate**: Rafael edits a scene in the writer and its shots in the storyboarder for a session.
+1. **contracts** (`mocap-contracts`): what the database still lacks for the writer, and release `v0.9.0`.
+2. **bible** (`mocap-writer`): items, their folders, not-props, from and to the database.
+3. **notes-and-shots**: annotations and shot numbers.
+4. **script-records**: scene index, script settings, front matter, ids; a new film born with its database.
+5. **history-and-review**: the change log, revert and the review view from the database.
+6. **live**: the storyboarder's changes while the writer is open; two saves of one record.
+7. **change-over**: Yara and TicTac marked as kept in the database, their old JSON files moved aside; the installer.
+8. **gate**: Rafael edits a scene in the writer and its shots in the storyboarder for a session; nothing is lost.
 
-## Decisions for Rafael
+Until 7, the films are still the files' (the installed writer saves them, `storyboard.bat` converts before drawing); 2-6 are built and tested on neutral films.
 
-- **D1, a release of `mocap-contracts`** (tag and push): the writer pins a released tag, so nothing of the database reaches the installed writer before one. It would also carry `safety` (backups) and the converter.
-- **D2, the mark in `film.json`**: a film kept in the database says so in `film.json`; an older writer then refuses to open it instead of editing files nobody reads any more.
-- **D3, the old files**: on change-over the writer's JSON files move to `<film>/arquivos-antes-do-banco/<date>/`, never deleted; photos, plans and `.blend` files stay where they are.
-- **D4, the Docker writer**: a film in the database opens for writing only in the Windows writer (the database refuses WSL and Docker on a Windows disk). The Docker writer could open it read-only.
+## Decided by Rafael, 2026-12-22
+
+- **D1** release `mocap-contracts` (tag and push): the writer pins a released tag.
+- **D2** a film kept in the database says so in `film.json`; an older writer refuses to open it.
+- **D3** on change-over the writer's JSON files move to `<film>/arquivos-antes-do-banco/<date>/`, never deleted; photos, plans and `.blend` files stay.
+- **D4** a film in the database is edited only by the Windows writer; tools in WSL or Docker read it (`db.snapshot`), never write. If one ever needs to write, it asks a Windows program through a Harpia message: no conversion program between the systems.
