@@ -14,6 +14,7 @@ from mocap_contracts.errors import DatabaseBusy, StaleRecord
 from storyboarder import film as films, handwork, i18n, settings, shot as shot_fields, single
 from storyboarder.board import Board
 from storyboarder.drawqueue import DrawQueue
+from storyboarder.outputtab import OutputTab
 from storyboarder.panel import Panel
 from storyboarder.i18n import _
 
@@ -52,7 +53,7 @@ class MainWindow(QMainWindow):
         self.panel.rebuild.connect(self.rebuild_shot)
         self.scenes = handwork.Watcher()  # saves made in Blender (open-in-blender/1)
         self.elements = placeholder(_("The film's characters, sets and props, and their pieces."))
-        self.output = placeholder(_("The board as a page or a PDF."))
+        self.output = OutputTab()  # output/2
         for w, name in ((self.board, _("Board")), (self.panel, _("Panel")), (self.elements, _("Elements")), (self.output, _("Output"))):
             self.tabs.addTab(w, name)
         self.setCentralWidget(self.tabs)
@@ -117,9 +118,11 @@ class MainWindow(QMainWindow):
         self.queue.failed.connect(lambda sid, why: self.panel.mark(sid, "failed", why))
         self.panel.clear()
         self.queue.drawn.connect(self.after_drawing)
+        self.queue.drawn.connect(self.output.changed)
         self.scenes = handwork.Watcher()
         self.board.by_hand = set()
         self.board.show_film(film, self.shots, {})
+        self.output.set_film(self.film, self.shots, self.film.root / "storyboard")
         self.watch = db.open(film.database, program="storyboarder")
         self.watch.changed()  # from now on
         self.live.start()
@@ -264,6 +267,7 @@ class MainWindow(QMainWindow):
             return
         self.film, self.shots = film, planos.shots(film)
         self.board.show_film(film, self.shots)
+        self.output.set_film(self.film, self.shots, self.film.root / "storyboard")
 
     def check_live(self):
         """What the writer (or anyone) saved since the last look: the board follows,
@@ -294,6 +298,7 @@ class MainWindow(QMainWindow):
         for s in changed:
             self.board.marks[s["id"]] = ("out of date", "")
         self.board.show_film(film, shots)
+        self.output.set_film(self.film, self.shots, self.film.root / "storyboard")
         for s in changed:
             self.queue.want(s, first=s["id"] == self.panel.sid)
         if self.panel.sid is not None:

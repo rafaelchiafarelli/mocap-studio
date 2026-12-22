@@ -5,6 +5,6 @@
 3. **panel**: 1 shot-changes, 2 panel-view (done 2026-12-22), 3 gate (waits for Rafael; merged into `epics` before it, Rafael having asked to go on to the end of the epics) (`panel/README.md`)
 4. **elements**, 5. **poses** — outlined.
 6. **open-in-blender**: 1 open-and-follow, 2 back-to-built (done 2026-12-22), 3 gate (waits for Rafael; merged into `epics` before it, as panel) (`open-in-blender/README.md`)
-7. **output**: 1 pages, 2 output-tab, 3 gate (tasks written 2026-12-22, `output/README.md`)
+7. **output**: 1 pages, 2 output-tab (done 2026-12-22), 3 gate (waits for Rafael; merged into `epics` before it, as panel) (`output/README.md`)
 
 `fast-preview` decides whether the panel screen can show a change at once or needs a Draw button; `shell` and `panel` are planned from its result.
