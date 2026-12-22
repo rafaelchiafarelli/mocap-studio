@@ -39,6 +39,7 @@ LABELS = {
 class Panel(QWidget):
     edited = Signal(str, dict)  # shot id, {field: value}
     step = Signal(int)          # -1 previous, +1 next
+    open_blender = Signal(str)  # shot id (open-in-blender/1)
 
     def __init__(self):
         super().__init__()
@@ -52,6 +53,12 @@ class Panel(QWidget):
         self.mark_label = QLabel()
         self.warnings = QLabel()
         self.warnings.setWordWrap(True)
+        self.hand = QLabel(_("Edited by hand in Blender: its parameters no longer change the drawing."))
+        self.hand.setWordWrap(True)
+        self.hand.setStyleSheet(f"color: {BUSY.name()}")
+        self.hand.hide()
+        self.blender_button = QPushButton(_("Open in Blender"))
+        self.blender_button.clicked.connect(lambda: self.sid and self.open_blender.emit(self.sid))
         self.message = QLabel()
         self.message.setWordWrap(True)
         self.message.setStyleSheet(f"color: {WARN.name()}")
@@ -60,6 +67,11 @@ class Panel(QWidget):
         lv.addWidget(self.picture, 1)
         lv.addWidget(self.mark_label)
         lv.addWidget(self.warnings)
+        tools = QHBoxLayout()
+        tools.addWidget(self.blender_button)
+        tools.addStretch(1)
+        lv.addLayout(tools)
+        lv.addWidget(self.hand)
 
         self.title = QLabel()
         self.title.setStyleSheet("font-weight: bold")
@@ -165,9 +177,11 @@ class Panel(QWidget):
 
     # --- showing
 
-    def show_shot(self, film, shot, picture, board_dir, mark=("drawn", "")):
-        """shot: the engine's resolved shot (planos.shots); picture: its ShotPicture or None."""
+    def show_shot(self, film, shot, picture, board_dir, mark=("drawn", ""), by_hand=False):
+        """shot: the engine's resolved shot (planos.shots); picture: its ShotPicture or None;
+        by_hand: its scene was edited in Blender."""
         self.filling = True
+        self.hand.setVisible(by_hand)
         try:
             self.sid, self.board_dir, self.shot = shot["id"], board_dir, shot
             self.values = shots.values(picture)

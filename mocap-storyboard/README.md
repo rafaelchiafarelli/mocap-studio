@@ -190,6 +190,14 @@ compiled in memory; `STORYBOARDER_LANG` or the system's language).
   thread. A shot up to date (`storyboard.stale`) is only reported drawn.
   Opening a film queues all its shots in story order; the status bar says
   "Drawing <shot>… (n waiting)".
+- `storyboarder/handwork.py` — a scene edited by hand (open-in-blender/1),
+  no Qt: `scene_file(board_dir, shot)`, `command` / `start_blender(path)`
+  (Blender's own window, not waited for), `by_hand(state, sid)` (the
+  drawing's `edited_by_hand`), `Watcher` (each scene file's size and time:
+  `changed(board_dir, shots)` gives the ones saved since the last look, the
+  first look only records; `note` after a drawing). The window looks every
+  live tick, so a save in Blender is queued (first, for the panel's shot)
+  and the engine draws it again without rebuilding it.
 - `storyboarder/i18n.py` — `_()`, `install(lang)`, `language()`, `read_po`,
   `to_mo`.
 - `storyboarder/shot.py` — a shot's parameters for the panel (panel/1), no
@@ -212,8 +220,9 @@ compiled in memory; `STORYBOARDER_LANG` or the system's language).
   Who (lists, number boxes with their unit, check lists, a variation per
   character in the frame); an empty field says what the drawing uses
   ("in use: eye level"). Signals `edited(sid, {field: value})` and
-  `step(±1)` (Previous / Next, Page Up / Page Down). A refresh never
-  rewrites a box that has the focus.
+  `step(±1)` (Previous / Next, Page Up / Page Down), `open_blender(sid)`
+  (Open in Blender); a shot edited by hand says its parameters no longer
+  change the drawing. A refresh never rewrites a box that has the focus.
 - `storyboarder/settings.py` — `store()` (an .ini in the user's settings
   folder, never in a film), `recent()`, `add_recent(root)` (8, newest first).
 - `tests/qt_ajuda.py` — the window off screen (`QT_QPA_PLATFORM=offscreen`),
@@ -223,7 +232,8 @@ compiled in memory; `STORYBOARDER_LANG` or the system's language).
   three=True)`: three shots in two scenes), `tests/test_fila.py` (the queue with a stand-in
   engine), `tests/test_uma_janela.py` (the second start is a real second
   process), `tests/test_plano_mudar.py` (`shot.py`, a writer's save
-  meanwhile kept), `tests/test_painel.py` (the Panel tab). In tests `storyboard.BLENDER` points at nothing, so no real
+  meanwhile kept), `tests/test_painel.py` (the Panel tab), `tests/test_a_mao.py` (Open in
+  Blender, a save followed, edited by hand said). In tests `storyboard.BLENDER` points at nothing, so no real
   Blender is started, and every window is closed after each test.
 
 ### Windows
