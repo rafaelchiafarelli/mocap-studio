@@ -187,6 +187,19 @@ compiled in memory; `STORYBOARDER_LANG` or the system's language).
   "Drawing <shot>… (n waiting)".
 - `storyboarder/i18n.py` — `_()`, `install(lang)`, `language()`, `read_po`,
   `to_mo`.
+- `storyboarder/shot.py` — a shot's parameters for the panel (panel/1), no
+  Qt: `FIELDS`, what the engine draws from (size, angle, dutch tilt, POV and
+  seen by, camera side, looking at, lens, aspect ratio, movement, the set's
+  light, key, characters with their variation, props), each with its
+  `ShotPicture` column, group, label, unit and options; `choices(film, sid)`
+  (the catalog's options, the bible's characters and props, the set's marks
+  and light states, each character's variations); `values(picture)`;
+  `change(film, sid, {field: value})` writes them in one group as the
+  storyboarder, each changed field's origin dropped, a number written as
+  text (`,` read as `.`), empty clears; a record the writer saved since it
+  was read is read again and only these fields are put on it (`StaleRecord`,
+  3 tries); a value the catalog refuses is `ValueError` naming the field,
+  nothing written.
 - `storyboarder/settings.py` — `store()` (an .ini in the user's settings
   folder, never in a film), `recent()`, `add_recent(root)` (8, newest first).
 - `tests/qt_ajuda.py` — the window off screen (`QT_QPA_PLATFORM=offscreen`),
@@ -195,7 +208,8 @@ compiled in memory; `STORYBOARDER_LANG` or the system's language).
   the writer), `tests/test_prancha.py` (`filme_neutro.make(root,
   three=True)`: three shots in two scenes), `tests/test_fila.py` (the queue with a stand-in
   engine), `tests/test_uma_janela.py` (the second start is a real second
-  process). In tests `storyboard.BLENDER` points at nothing, so no real
+  process), `tests/test_plano_mudar.py` (`shot.py`, a writer's save
+  meanwhile kept). In tests `storyboard.BLENDER` points at nothing, so no real
   Blender is started, and every window is closed after each test.
 
 ### Windows
