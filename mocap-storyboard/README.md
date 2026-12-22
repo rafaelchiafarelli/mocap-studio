@@ -195,7 +195,10 @@ compiled in memory; `STORYBOARDER_LANG` or the system's language).
   (Blender's own window, not waited for), `by_hand(state, sid)` (the
   drawing's `edited_by_hand`), `Watcher` (each scene file's size and time:
   `changed(board_dir, shots)` gives the ones saved since the last look, the
-  first look only records; `note` after a drawing). The window looks every
+  first look only records; `note` after a drawing); `keep_aside(path)`
+  (open-in-blender/2: the hand-made scene renamed
+  `<shot>.a-mao-<yyyymmdd-hhmmss>.blend` beside it, never deleted; an
+  `OSError`, a scene open in Blender on Windows, changes nothing). The window looks every
   live tick, so a save in Blender is queued (first, for the panel's shot)
   and the engine draws it again without rebuilding it.
 - `storyboarder/i18n.py` — `_()`, `install(lang)`, `language()`, `read_po`,
@@ -221,8 +224,10 @@ compiled in memory; `STORYBOARDER_LANG` or the system's language).
   character in the frame); an empty field says what the drawing uses
   ("in use: eye level"). Signals `edited(sid, {field: value})` and
   `step(±1)` (Previous / Next, Page Up / Page Down), `open_blender(sid)`
-  (Open in Blender); a shot edited by hand says its parameters no longer
-  change the drawing. A refresh never rewrites a box that has the focus.
+  (Open in Blender), `rebuild(sid)` (Rebuild from the parameters…, shown
+  only for a shot edited by hand; the window asks, keeps the hand-made
+  scene aside and queues the shot first); a shot edited by hand says its
+  parameters no longer change the drawing. A refresh never rewrites a box that has the focus.
 - `storyboarder/settings.py` — `store()` (an .ini in the user's settings
   folder, never in a film), `recent()`, `add_recent(root)` (8, newest first).
 - `tests/qt_ajuda.py` — the window off screen (`QT_QPA_PLATFORM=offscreen`),
@@ -233,7 +238,7 @@ compiled in memory; `STORYBOARDER_LANG` or the system's language).
   engine), `tests/test_uma_janela.py` (the second start is a real second
   process), `tests/test_plano_mudar.py` (`shot.py`, a writer's save
   meanwhile kept), `tests/test_painel.py` (the Panel tab), `tests/test_a_mao.py` (Open in
-  Blender, a save followed, edited by hand said). In tests `storyboard.BLENDER` points at nothing, so no real
+  Blender, a save followed, edited by hand said, the way back). In tests `storyboard.BLENDER` points at nothing, so no real
   Blender is started, and every window is closed after each test.
 
 ### Windows

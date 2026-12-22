@@ -6,7 +6,7 @@ from qt_ajuda import qt  # noqa: F401
 
 import mocap_contracts as mc
 import storyboard as engine
-from storyboarder import handwork
+from storyboarder import app as sb, handwork
 from test_painel import window  # noqa: F401  (a neutral film on the panel, a stand-in queue)
 
 
@@ -75,3 +75,54 @@ def test_by_hand_reads_the_drawing(flag, said):
     state = type("S", (), {"read": lambda self, sid: mc.Drawing(shot=sid, edited_by_hand=mc.Flag.Value(flag))})()
     assert handwork.by_hand(state, "x") is said
     assert handwork.by_hand(type("S", (), {"read": lambda self, sid: None})(), "x") is False
+
+
+def hand_edited(w, monkeypatch, sid="annotation-w-1"):
+    drawings = {sid: mc.Drawing(shot=sid, edited_by_hand=mc.Flag.Value("FLAG_ON"))}
+    monkeypatch.setattr(engine.StateTable, "read", lambda self, s: drawings.get(s))
+    path = scene(w, sid)
+    path.write_bytes(b"made by hand")
+    w.after_drawing(sid, [])
+    return path
+
+
+def test_rebuild_keeps_the_hand_made_scene(window, monkeypatch):
+    w = window
+    path = hand_edited(w, monkeypatch)
+    assert w.panel.rebuild_button.isVisibleTo(w.panel)
+    monkeypatch.setattr(sb.QMessageBox, "question", lambda *a: sb.QMessageBox.StandardButton.Yes)
+    w.panel.rebuild_button.click()
+    kept = list(path.parent.glob("1_S1.a-mao-*.blend"))
+    assert not path.exists() and len(kept) == 1 and kept[0].read_bytes() == b"made by hand"
+    assert w.queue.wanted[-1] == ("annotation-w-1", True) and "kept as" in w.panel.message.text()
+    assert "annotation-w-1" not in w.board.by_hand
+
+
+def test_rebuild_asked_no_changes_nothing(window, monkeypatch):
+    w = window
+    path = hand_edited(w, monkeypatch)
+    monkeypatch.setattr(sb.QMessageBox, "question", lambda *a: sb.QMessageBox.StandardButton.No)
+    w.panel.rebuild_button.click()
+    assert path.exists() and w.queue.wanted == []
+
+
+def test_a_scene_open_in_blender_is_not_renamed(window, monkeypatch):
+    w = window
+    path = hand_edited(w, monkeypatch)
+    monkeypatch.setattr(sb.QMessageBox, "question", lambda *a: sb.QMessageBox.StandardButton.Yes)
+
+    def refuse(p, now=None):
+        raise PermissionError("in use")
+
+    monkeypatch.setattr(handwork, "keep_aside", refuse)
+    w.panel.rebuild_button.click()
+    assert path.exists() and w.queue.wanted == [] and "open in Blender" in w.panel.message.text()
+
+
+def test_two_kept_scenes_in_one_second(tmp_path):
+    path = tmp_path / "1_S1.blend"
+    path.write_bytes(b"a")
+    first = handwork.keep_aside(path, now=0)
+    path.write_bytes(b"b")
+    second = handwork.keep_aside(path, now=0)
+    assert first != second and first.read_bytes() == b"a" and second.read_bytes() == b"b"
