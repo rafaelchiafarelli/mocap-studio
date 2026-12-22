@@ -11,7 +11,7 @@ import storyboard as engine
 from mocap_contracts import db
 from mocap_contracts.errors import DatabaseBusy, StaleRecord
 
-from storyboarder import film as films, i18n, settings, shot as shot_fields, single
+from storyboarder import film as films, handwork, i18n, settings, shot as shot_fields, single
 from storyboarder.board import Board
 from storyboarder.drawqueue import DrawQueue
 from storyboarder.panel import Panel
@@ -48,6 +48,8 @@ class MainWindow(QMainWindow):
         self.panel = Panel()  # panel/2
         self.panel.edited.connect(self.edit_shot)
         self.panel.step.connect(self.step_shot)
+        self.panel.open_blender.connect(self.open_in_blender)
+        self.scenes = handwork.Watcher()  # saves made in Blender (open-in-blender/1)
         self.elements = placeholder(_("The film's characters, sets and props, and their pieces."))
         self.output = placeholder(_("The board as a page or a PDF."))
         for w, name in ((self.board, _("Board")), (self.panel, _("Panel")), (self.elements, _("Elements")), (self.output, _("Output"))):
@@ -113,6 +115,9 @@ class MainWindow(QMainWindow):
         self.queue.drawn.connect(self.panel.drawn)
         self.queue.failed.connect(lambda sid, why: self.panel.mark(sid, "failed", why))
         self.panel.clear()
+        self.queue.drawn.connect(self.after_drawing)
+        self.scenes = handwork.Watcher()
+        self.board.by_hand = set()
         self.board.show_film(film, self.shots, {})
         self.watch = db.open(film.database, program="storyboarder")
         self.watch.changed()  # from now on
@@ -156,7 +161,38 @@ class MainWindow(QMainWindow):
         if shown.get("avisos_desenho") is not None:
             s = dict(s, avisos_desenho=shown["avisos_desenho"])
         self.panel.show_shot(self.film, s, self.film.pictures.get(sid), self.film.root / "storyboard",
-                             self.board.marks.get(sid, ("drawn", "")))
+                             self.board.marks.get(sid, ("drawn", "")), sid in self.board.by_hand)
+
+    def open_in_blender(self, sid):
+        """The shot's scene in Blender's own window; its saves are drawn again (check_live)."""
+        s = next((x for x in self.shots if x["id"] == sid), None)
+        path = handwork.scene_file(self.film.root / "storyboard", s) if s else None
+        if path is None or not path.exists():
+            self.panel.say(_("Not drawn yet: wait for its drawing, then open it in Blender."))
+            return
+        try:
+            handwork.start_blender(path)
+        except OSError as e:
+            self.panel.say(_("Blender could not be started: {why}").format(why=e))
+            return
+        self.panel.say(_("Opened in Blender: save there and the drawing follows."))
+
+    def after_drawing(self, sid, *_rest):
+        """A drawing done: whether its scene is the engine's or Rafael's; its file counts as seen."""
+        s = next((x for x in self.shots if x["id"] == sid), None)
+        if s is None or self.film is None:
+            return
+        self.scenes.note(self.film.root / "storyboard", s)
+        try:
+            hand = handwork.by_hand(engine.StateTable(self.film.database), sid)
+        except DatabaseBusy:
+            return
+        if hand != (sid in self.board.by_hand):
+            (self.board.by_hand.add if hand else self.board.by_hand.discard)(sid)
+            if sid in self.board.items:
+                self.board.paint(sid)
+            if sid == self.panel.sid:
+                self.show_panel(sid)
 
     def step_shot(self, by):
         """Previous / next shot in board order."""
@@ -212,6 +248,10 @@ class MainWindow(QMainWindow):
         a shot that changed or came is drawn again. A busy database is looked at next time."""
         if self.watch is None:
             return
+        for sid in self.scenes.changed(self.film.root / "storyboard", self.shots):  # saved in Blender
+            s = next(x for x in self.shots if x["id"] == sid)
+            self.board.mark(sid, "out of date")
+            self.queue.want(s, first=sid == self.panel.sid)
         try:
             if not self.watch.changed():
                 return

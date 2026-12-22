@@ -107,6 +107,7 @@ class Board(QWidget):
         out.addLayout(bar)
         out.addWidget(self.scroll)
         self.rows, self.items, self.shots, self.marks, self.titles = {}, {}, {}, {}, {}
+        self.by_hand = set()  # shots whose scene was edited in Blender (open-in-blender/1)
         self.board_dir = None
         self.empty = QLabel(_("Open a film to see its board: File → Open film…"))
         self.rows_layout.addWidget(self.empty)
@@ -205,6 +206,8 @@ class Board(QWidget):
         warnings = self.warnings_of(sid)
         if extra:
             lines.append(extra)
+        if sid in self.by_hand:
+            lines.append(_("✋ edited by hand"))
         lines += [f"⚠ {w}" for w in warnings[:2]]
         it.setText("\n".join(lines))
         it.setToolTip("\n".join([s["nome"], camera_line(s)] + ([why] if why else []) + [f"⚠ {w}" for w in warnings]))
