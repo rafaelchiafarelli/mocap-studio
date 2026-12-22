@@ -125,6 +125,25 @@ Tests: `<venv>/bin/python -m pytest mocap-storyboard/tests` in WSL and
 `windows/test.sh` on Windows, with `MOCAP_CONTRACTS` naming a `mocap-contracts`
 checkout that has the film's tables if the submodule is empty.
 
+### The storyboarder's window (storyboarder-ui shell)
+
+`python -m storyboarder [<film root>] [--cena <n>]` from `mocap-storyboard/`:
+a PySide6 window over the engine (`scripts/`, which stays the one place that
+reads and draws shots). English in the code, Brazilian Portuguese from
+`storyboarder/locale/pt_BR/LC_MESSAGES/storyboarder.po` (gettext, read and
+compiled in memory; `STORYBOARDER_LANG` or the system's language).
+
+- `storyboarder/__init__.py` — puts `scripts/` and `mocap-contracts` on the path.
+- `storyboarder/app.py` — `MainWindow`: File (Open film…, Recent films,
+  Quit), Help (About); tabs Board, Panel, Elements, Output; status bar; the
+  window's place kept. `parse`, `main`.
+- `storyboarder/i18n.py` — `_()`, `install(lang)`, `language()`, `read_po`,
+  `to_mo`.
+- `storyboarder/settings.py` — `store()` (an .ini in the user's settings
+  folder, never in a film), `recent()`, `add_recent(root)` (8, newest first).
+- `tests/qt_ajuda.py` — the window off screen (`QT_QPA_PLATFORM=offscreen`),
+  its settings in a temporary folder; `tests/test_janela.py`.
+
 ### Windows
 
 From WSL, with `MOCAP_CONTRACTS` as above:
