@@ -67,7 +67,7 @@ def films_stale():
 def test_double_click_opens_the_panel(window):
     w = window
     w.board.open_shot.emit("annotation-w-3")
-    assert w.tabs.currentWidget() is w.panel and "2 S1" in w.panel.text()
+    assert w.tabs.currentWidget() is w.panel and w.panel.sid == "annotation-w-3" and "2 S1" in w.panel.title.text()
 
 
 def test_the_scene_asked_by_the_writer_is_shown(qt, tmp_path):

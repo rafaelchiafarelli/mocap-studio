@@ -11,3 +11,11 @@
 - every text in English, translated in `storyboarder.po`.
 
 **Done when:** tests off screen: the controls show a shot's values, a change writes and queues it first, previous/next, a writer change shown; checked by hand on Windows on a neutral film.
+
+## Done (2026-12-22)
+
+- `storyboarder/panel.py`; the window writes, reads again and queues first (`edit_shot`); `DrawQueue.want(shot, first=True)`.
+- An empty field shows what the drawing uses ("— in use: eye level", a placeholder "in use: 35" in a number box), from the engine's resolved shot.
+- Camera sides shown as "three quarter"; the catalog's own words (sizes, angles, movements) stay in English, as in the writer.
+- Real check on Windows with Blender (neutral film, pt-BR): the board drew in 10.1 s; a size and side change was queued first and drawn again in 2.5 s; picture `G:\mocap-studio-downloads\review\2026-12-22\storyboarder_panel\painel_neutro.png`.
+- Tests: `tests/test_painel.py` (13). Linux 133 passed; Windows 132 passed, 1 skipped.
