@@ -32,7 +32,7 @@ fi
 
 copy_to() {
     mkdir -p "$win_home/$1/mocap-storyboard" "$win_home/$1/mocap-contracts/gen"
-    rsync -rt --delete --exclude=__pycache__ "$repo/scripts" "$repo/tests" "$win_home/$1/mocap-storyboard/"
+    rsync -rt --delete --exclude=__pycache__ "$repo/scripts" "$repo/storyboarder" "$repo/tests" "$win_home/$1/mocap-storyboard/"
     rsync -rt --delete --exclude=__pycache__ "$contracts/mocap_contracts" "$win_home/$1/mocap-contracts/"
     rsync -rt --delete --exclude=__pycache__ "$contracts/gen/python" "$win_home/$1/mocap-contracts/gen/"
 }
