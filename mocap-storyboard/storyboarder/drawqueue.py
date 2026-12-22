@@ -33,9 +33,13 @@ class DrawQueue(QObject):
         self.thread = threading.Thread(target=self.loop, name="drawing", daemon=True)
         self.thread.start()
 
-    def want(self, shot):
+    def want(self, shot, first=False):
+        """Queues a shot; first: before every other waiting (the panel's shot, panel/2)."""
         with self.cond:
-            self.waiting[shot["id"]] = dict(shot)
+            if first:
+                self.waiting = {shot["id"]: dict(shot), **{k: v for k, v in self.waiting.items() if k != shot["id"]}}
+            else:
+                self.waiting[shot["id"]] = dict(shot)
             self.cond.notify()
 
     def pending(self):

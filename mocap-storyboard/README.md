@@ -146,6 +146,10 @@ compiled in memory; `STORYBOARDER_LANG` or the system's language).
   command line is opened, at `--cena`'s row; if a window already shows that
   film, it is handed the scene and no second window opens).
   `come_forward(scene)`: to the front, on the Board at that scene.
+  `open_shot(sid)` (a double click on a card) shows it on the Panel;
+  `edit_shot(sid, new)` writes it (`shot.change`), reads the film again,
+  marks it out of date and queues it first; `step_shot`; the live timer
+  refreshes the panel's shot or clears the panel when it is gone.
 - `storyboarder/single.py` — one window per film (shell/6): `name(root)`, a
   local socket name from the film folder's real path (any spelling, the
   case on Windows ignored); `hand_over(root, scene)` sends `{"cena": …}` to
@@ -179,8 +183,9 @@ compiled in memory; `STORYBOARDER_LANG` or the system's language).
   alone (the queue's own writes) change nothing on the board.
 - `storyboarder/drawqueue.py` — `DrawQueue(board, state)`: a background thread
   that draws shot after shot with one Blender kept open (the engine's `Vivo`,
-  set as `storyboard.VIVO` only while it draws); `want(shot)` (a newer version
-  of a shot still waiting takes its place), `pending()`, `idle()`, `close()`
+  set as `storyboard.VIVO` only while it draws); `want(shot, first=False)` (a
+  newer version of a shot still waiting takes its place; `first` puts it
+  before all the others, the panel's shot), `pending()`, `idle()`, `close()`
   (closes Blender); signals `drawing`, `drawn`, `failed`, in the window's
   thread. A shot up to date (`storyboard.stale`) is only reported drawn.
   Opening a film queues all its shots in story order; the status bar says
@@ -200,6 +205,15 @@ compiled in memory; `STORYBOARDER_LANG` or the system's language).
   was read is read again and only these fields are put on it (`StaleRecord`,
   3 tries); a value the catalog refuses is `ValueError` naming the field,
   nothing written.
+- `storyboarder/panel.py` — the Panel tab (panel/2): the drawing large
+  with "drawing…" / out of date / not drawn and its warnings; the shot's
+  name, scene heading, passage (read only), description and position as
+  written; the controls of `shot.FIELDS` grouped Framing / Camera / Light /
+  Who (lists, number boxes with their unit, check lists, a variation per
+  character in the frame); an empty field says what the drawing uses
+  ("in use: eye level"). Signals `edited(sid, {field: value})` and
+  `step(±1)` (Previous / Next, Page Up / Page Down). A refresh never
+  rewrites a box that has the focus.
 - `storyboarder/settings.py` — `store()` (an .ini in the user's settings
   folder, never in a film), `recent()`, `add_recent(root)` (8, newest first).
 - `tests/qt_ajuda.py` — the window off screen (`QT_QPA_PLATFORM=offscreen`),
@@ -209,7 +223,7 @@ compiled in memory; `STORYBOARDER_LANG` or the system's language).
   three=True)`: three shots in two scenes), `tests/test_fila.py` (the queue with a stand-in
   engine), `tests/test_uma_janela.py` (the second start is a real second
   process), `tests/test_plano_mudar.py` (`shot.py`, a writer's save
-  meanwhile kept). In tests `storyboard.BLENDER` points at nothing, so no real
+  meanwhile kept), `tests/test_painel.py` (the Panel tab). In tests `storyboard.BLENDER` points at nothing, so no real
   Blender is started, and every window is closed after each test.
 
 ### Windows
