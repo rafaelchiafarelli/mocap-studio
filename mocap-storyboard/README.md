@@ -28,6 +28,90 @@ scene, renders, inked version and page draft are in `G:\Yara\storyboard\`
 - `scripts/rascunho_pagina.py` — 2D draft of a five-panel page as SVG.
   `python3 rascunho_pagina.py [out.svg]`
 
+### The line engine (first version, 2026-12-20)
+
+Any panel's `.blend` → layered, editable SVG. No AI in this step, nothing
+about a film in the code; the pieces and the script that first made them stay
+in the film root (`storyboard/pecas/`, `cenas/`, `scripts/`).
+
+- `scripts/traco_blender.py` — runs inside Blender 5.2.2: Line Art strokes,
+  material ids and the light on a white surface, from the panel's camera.
+  Pieces linked as collection instances are made real in memory; no `.blend`
+  is written.
+- `scripts/traco_svg.py` — turns that into the SVG: flat colours, shadows,
+  lights (warm and cold apart), hatching, one line layer per collection, and
+  motion marks with `--tremor <layer>`. Needs `opencv-python-headless`, `numpy`.
+
+```bash
+blender -b panel.blend --factory-startup --python traco_blender.py -- <folder>
+python3 traco_svg.py <folder> panel.svg [--tremor <collection>]
+```
+
+What the `.blend` must have: one top-level collection per drawing layer, a
+camera, lights; each material's viewport colour is its ink colour, and a
+material named `*_luz` is drawn as lit. About 9 s per panel on the RTX 4080.
+
+### From the writer's shots to the storyboard (2026-12-20)
+
+On Windows, `storyboard.bat <film root> [--cena 1 ...] [--tudo]` (made by
+`windows/install.sh`, see "Windows") draws every Shot annotation of the film.
+No AI, no tokens; about 3 s per panel, three at a time. It writes only under
+`<film root>/storyboard/`: `cenas/<scene>_S<n>.blend`,
+`quadros/<scene>_S<n>.svg` and `.png`, `storyboard.html`; and the drawings'
+records, in the film's database (`drawings`) or, for a film that has none, in
+`estado.json`. Only what changed is redone, a `.blend` edited by hand or with
+no record is never rebuilt, and a run cut short is finished by the next one.
+
+- `scripts/planos.py` — reads the shots, bible, scenes and pieces from the film's
+  database, or from its files while it has no database, through
+  `mocap_contracts` (never writes), and resolves each shot. The same shots come
+  out of both. Only the database has the storyboard's own order, camera side,
+  subject, light state and variation. From WSL it refuses a database on a
+  Windows drive. A Set direction
+  whose text names a light state changes the light from there to the end of
+  the scene.
+- `scripts/monta_quadro.py` — in Blender: links the pieces, places the camera
+  from size, angle, position ("in front of", "behind", "left of" + a
+  character, prop or mark of the set; Portuguese or English), point of view
+  and lens. What has no piece enters as a mannequin or a labelled box.
+- `scripts/storyboard.py` — runs both and the line engine, and writes the page.
+- `scripts/migrar.py <film root> [--fazer]` — once per film, after the
+  writer's files were converted (`python -m mocap_contracts.film_convert`):
+  `pecas.json` to the pieces, light states and settings, `estado.json` to the
+  drawings, only into empty tables; then renames them `*.migrado`. Without
+  `--fazer`, what it would bring. Until then the engine, reading the database,
+  says that the pieces are missing.
+- `scripts/pecas_banco.py` — `pecas.json` to the storyboard's tables of the film
+  database and back, nothing dropped in silence; the engine reads the pieces
+  from the database through it.
+- `<film root>/storyboard/pecas.json` — the film's own table: which `.blend`
+  is which bible item, the set's marks and light states, the film's defaults.
+
+Not used yet: composition, grouping, focus, contrast, key direction, colour
+temperature, practicals, support, speed, path. Pose and emotion are not in
+the Shot form. A character with no `marca` stands at the set's first mark.
+
+Tests: `<venv>/bin/python -m pytest mocap-storyboard/tests` in WSL and
+`windows/test.sh` on Windows, with `MOCAP_CONTRACTS` naming a `mocap-contracts`
+checkout that has the film's tables if the submodule is empty.
+
+### Windows
+
+From WSL, with `MOCAP_CONTRACTS` as above:
+
+- `windows/install.sh` — puts the engine, `mocap-contracts` and a venv in
+  `%LOCALAPPDATA%\mocap-storyboard-dev\` and writes `storyboard.bat` there.
+  From then on it needs no WSL. Run it again after changing the engine.
+  For a film with a database, `storyboard.bat` first brings what changed in
+  the writer's files into it (`python -m mocap_contracts.film_convert --do`),
+  until the writer saves in the database itself.
+- `windows/test.sh [pytest args]` — the tests with the Windows Python, on a
+  copy of their own (`src\`), not the installed one (`app\`).
+- `windows/env.sh` — sourced by both: one venv per lockfile.
+- `requirements.in` → `requirements.lock`, hashed, for both systems: `uv pip
+  compile requirements.in --universal --python-version 3.12 --generate-hashes
+  --only-binary :all: -o requirements.lock`.
+
 ## How to run
 
 ```bash
@@ -66,5 +150,20 @@ Open:
   and page are written into them): film material in the repository,
   accepted for now (Rafael, 2026-12-20); a neutral, reusable version is
   the work to plan.
-- Not under the `mocap-workflow` stack yet: `pip install` on the host, no
-  Dockerfile or lockfile, no tests. MPFB2's data is CC0; `bpy` is GPL.
+- `lineart_bake_strokes` bakes the scene's whole frame range; the engine
+  narrows it to one frame, or every line comes out 250 times.
+- The engine runs in a venv, not Docker: it has to start the Windows Blender
+  (approved by Rafael on 2026-12-21, `DEPENDENCIES.md`). In WSL:
+  `~/.local/share/mocap-storyboard/venv`.
+- The same scene drawn twice can differ (about 2% of the pixels in the one shot
+  measured, 2026-12-21), so drawings can't be compared by hash.
+- `monta_quadro.py`: a shot with no set and no subject has nothing to frame,
+  so medium and close-up come out the same.
+- `tests/para_o_banco.py` moves a test film into its database the real way:
+  the converter, then `migrar.py`.
+- The tests use stand-ins for Blender and the tracer. Checked by hand on a copy
+  of a film on 2026-12-21: files and database, a scene edited in Blender, runs
+  killed at eight moments.
+- The first scripts (`close_cena.py`, `tinta.py`, `rascunho_pagina.py`) are not
+  under the `mocap-workflow` stack: `pip install` on the host, no lockfile, no
+  tests. MPFB2's data is CC0; `bpy` is GPL.

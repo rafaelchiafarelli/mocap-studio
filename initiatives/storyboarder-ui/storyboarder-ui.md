@@ -1,0 +1,36 @@
+# storyboarder-ui — the storyboard as a program
+
+**Status:** Planned 2026-12-21, epics outlined. Needs `film-database` epics 1-4 and `film-migration/real-film`.
+
+**Goal:** Rafael works on the storyboard alone, without touching the text: sees the whole board, changes every input of every panel and sees the result (Rafael, 2026-12-21).
+
+**Repository:** `mocap-storyboard`, on top of its engine (`planos.py`, `monta_quadro.py`, `traco_blender.py`, `traco_svg.py`).
+
+**Runs:** native Windows Python, like the writer, and later in its installer as an option. The writer opens it on the film and the cursor's scene; it also opens alone.
+
+## Screens (proposed)
+
+1. **Board** — the panels by scene, in order; drag to reorder; a mark on what is out of date.
+2. **Panel** — the drawing large, the script's passage beside it (read only), and the parameters: framing, camera, light, who and what is in it, pose, emotion, movement.
+3. **Elements** — each character, set and prop of the film: its piece, its variations (with or without a hat), its materials, its marks. Where a piece is missing, the ways to get one.
+4. **Output** — the board as a page or PDF.
+
+"All parameters" means the ones the engine reads, not only the 34 of the Shot catalog: some of those it doesn't use yet, and pose, emotion, order and element variations aren't among them. A control that changes nothing in the drawing isn't shown.
+
+## Epics (outlined)
+
+1. `fast-preview` — proof first: a Blender kept open so that a change shows in about a second. Today a panel takes about 5 s, most of it starting Blender twice.
+2. `shell` — the program, the film, the board.
+3. `panel` — the parameters and the drawing.
+4. `elements` — pieces per bible item, variations, marks and light states.
+5. `poses` — a list of poses and expressions the figures can take. Needs a base body: today a character is a plain mannequin.
+6. `open-in-blender` — by-hand editing and its way back; already protected in the engine.
+7. `output` — page and PDF.
+
+## Decisions for Rafael
+
+1. **What the screens are made with.** Proposed: PySide6 (Qt): Python only, native, shows SVG. The others: wxPython, as in the writer (weaker for a board of drawings), or React with a Python backend, as in the dashboard (a second language and a browser window).
+2. Portuguese or English on screen. Proposed: Portuguese.
+3. Own repository now? Proposed: when `shell` starts.
+
+**Gate:** Rafael makes the storyboard of one real scene without editing the script and without a `.bat`.

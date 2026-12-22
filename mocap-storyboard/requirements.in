@@ -1,0 +1,8 @@
+# The storyboarder, on Windows (its home) and in WSL (tests). One lock for both.
+numpy==2.3.4
+opencv-python-headless==5.1.0.95
+resvg_py==0.5.0
+# mocap-contracts'
+protobuf==4.25.9
+grpcio==1.86.1
+pytest==9.2.0

@@ -31,6 +31,14 @@ Rules specific to this repository:
 
 | Initiative | Status |
 |---|---|
+| [film-database](film-database/film-database.md) | Under way — proof done 2026-12-21, tasks written — one Harpia database for the writer and the storyboarder; who owns each piece of data |
+| [film-migration](film-migration/film-migration.md) | Planned 2026-12-21, outlined — an existing film's files into the database, and back |
+| [storyboarder-ui](storyboarder-ui/storyboarder-ui.md) | Planned 2026-12-21, outlined — the storyboard as a program: board, panel, elements |
+| [piece-library](piece-library/piece-library.md) | Planned 2026-12-21, outlined — reusable `.blend` pieces, local, with a copy in Google Drive |
+| [ai-pieces](ai-pieces/ai-pieces.md) | Planned 2026-12-21, outlined — pieces made by AI, any provider |
+| [free-models](free-models/free-models.md) | Planned 2026-12-21, outlined — free model sites, only licenses that allow commercial use |
+| [paid-generation](paid-generation/paid-generation.md) | Registered 2026-12-21, not to be started — paid 3D generation |
+| [writer-cleanup](writer-cleanup/writer-cleanup.md) | Planned 2026-12-21 — the writer's functions one by one: keep, hide, join, remove |
 | [faces](faces/faces.md) | Open — the major open problem, its results and the best tool so far |
 | [corpo-molas](corpo-molas/corpo-molas.md) | Planned 2026-12-07, under way — the MPFB body on springs and dampers: joint limits and twist, joint helper bones, muscle bones, fat and springs |
 | [controles-animador](controles-animador/controles-animador.md) | Planned 2026-12-08, outlined — the rig's controls for the animator: the character map the control surfaces read, a correction layer over the capture, body pose shapes, face controls |
