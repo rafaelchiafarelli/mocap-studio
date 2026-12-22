@@ -244,3 +244,9 @@ msgstr "Não foi possível renomear a cena (está aberta no Blender? feche lá a
 
 msgid "The scene edited by hand is kept as {name}."
 msgstr "A cena editada à mão ficou guardada como {name}."
+
+msgid "not drawn yet"
+msgstr "ainda não desenhado"
+
+msgid "page {n} of {total}"
+msgstr "página {n} de {total}"
