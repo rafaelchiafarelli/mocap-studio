@@ -1,10 +1,10 @@
 # storyboarder-ui — the storyboard as a program
 
-**Status:** Planned 2026-12-21, epics outlined. Needs `film-database` epics 1-4 and `film-migration/real-film`.
+**Status:** Planned 2026-12-21, epics outlined; decisions taken 2026-12-22; `fast-preview` tasks written 2026-12-22 (`epics/README.md`). Its needs are done: `film-database` epics 1-4, `film-migration/real-film` and `writer-storage` 1-7 (the writer saves in the database).
 
 **Goal:** Rafael works on the storyboard alone, without touching the text: sees the whole board, changes every input of every panel and sees the result (Rafael, 2026-12-21).
 
-**Repository:** `mocap-storyboard`, on top of its engine (`planos.py`, `monta_quadro.py`, `traco_blender.py`, `traco_svg.py`).
+**Repository:** `mocap-studio`, folder `mocap-storyboard/`, on top of its engine (`planos.py`, `monta_quadro.py`, `traco_blender.py`, `traco_svg.py`).
 
 **Runs:** native Windows Python, like the writer, and later in its installer as an option. The writer opens it on the film and the cursor's scene; it also opens alone.
 
@@ -27,10 +27,10 @@
 6. `open-in-blender` — by-hand editing and its way back; already protected in the engine.
 7. `output` — page and PDF.
 
-## Decisions for Rafael
+## Decided by Rafael, 2026-12-22
 
-1. **What the screens are made with.** Proposed: PySide6 (Qt): Python only, native, shows SVG. The others: wxPython, as in the writer (weaker for a board of drawings), or React with a Python backend, as in the dashboard (a second language and a browser window).
-2. Portuguese or English on screen. Proposed: Portuguese.
-3. Own repository now? Proposed: when `shell` starts.
+1. **Screens with PySide6 (Qt)**: Python only, native, shows SVG; LGPL-3.0, commercial use allowed.
+2. **English on screen with a pt-BR translation**, as in the writer.
+3. **Stays in `mocap-studio`**, in `mocap-storyboard/`: no repository of its own.
 
 **Gate:** Rafael makes the storyboard of one real scene without editing the script and without a `.bat`.
