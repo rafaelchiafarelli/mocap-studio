@@ -91,8 +91,13 @@ no record is never rebuilt, and a run cut short is finished by the next one.
   character, prop or mark of the set; Portuguese or English), point of view
   and lens. What has no piece enters as a mannequin or a labelled box.
 - `scripts/storyboard.py` — runs both and the line engine, and writes the page.
-- `scripts/filme_neutro.py <empty folder>` — a neutral film in its database:
-  one scene, one shot of a character (a mannequin) with a prop (a box). For
+  `inputs(shot, board)` is what a drawing is made from; `stale(shot, board,
+  state)` says what would make `draw` do something, without drawing (empty:
+  up to date), with `draw`'s rules for a scene edited by hand.
+- `scripts/filme_neutro.py <empty folder> [--tres]` — a neutral film in its database,
+  marked as kept there (`film.json` storage):
+  one scene, one shot of a character (a mannequin) with a prop (a box);
+  `--tres` three shots in two scenes. For
   measuring and trying the engine; nothing of a real film
   (`tests/test_filme_neutro.py`).
 - `scripts/medir.py <film root> | --neutro <empty folder> [--vezes 5] [--vivo]`
@@ -125,12 +130,83 @@ Tests: `<venv>/bin/python -m pytest mocap-storyboard/tests` in WSL and
 `windows/test.sh` on Windows, with `MOCAP_CONTRACTS` naming a `mocap-contracts`
 checkout that has the film's tables if the submodule is empty.
 
+### The storyboarder's window (storyboarder-ui shell)
+
+`python -m storyboarder [<film root>] [--cena <n>]` from `mocap-storyboard/`:
+a PySide6 window over the engine (`scripts/`, which stays the one place that
+reads and draws shots). English in the code, Brazilian Portuguese from
+`storyboarder/locale/pt_BR/LC_MESSAGES/storyboarder.po` (gettext, read and
+compiled in memory; `STORYBOARDER_LANG` or the system's language).
+
+- `storyboarder/__init__.py` — puts `scripts/` and `mocap-contracts` on the path.
+- `storyboarder/app.py` — `MainWindow`: File (Open film…, Recent films,
+  Film problems…, Quit), Help (About); tabs Board, Panel, Elements, Output;
+  status bar; the window's place kept. `open_film(root, scene)` shows a film
+  or says why not; its problems in a dialog. `parse`, `main` (a film on the
+  command line is opened, at `--cena`'s row; if a window already shows that
+  film, it is handed the scene and no second window opens).
+  `come_forward(scene)`: to the front, on the Board at that scene.
+- `storyboarder/single.py` — one window per film (shell/6): `name(root)`, a
+  local socket name from the film folder's real path (any spelling, the
+  case on Windows ignored); `hand_over(root, scene)` sends `{"cena": …}` to
+  the window listening there and waits for its `ok` (Windows' pipes lose a
+  message left before it is read), False when none listens; `Listener`
+  (`listen(root)`, `stop()`, signal `asked(scene)`) is the window's side;
+  it leaves the name to another window already on that film. The writer's
+  Script → Open in the storyboarder starts `storyboarder.bat`, so a second
+  click comes here.
+- `storyboarder/film.py` — `open_film(root)`: the engine's Film read from its
+  database, or `Refused` with the reason in words: no or unreadable
+  `film.json`, a film still in files, a Windows disk from WSL, a busy
+  database (tried once more after `BUSY_WAIT`), a newer one, no script yet.
+  `reorder(film, ids)`: one scene's shots in this order on the board
+  (`ShotPicture.order` 1, 2, 3…, one group, as the storyboarder; a record the
+  writer changed meanwhile raises `StaleRecord` and nothing is written).
+- `storyboarder/board.py` — the Board tab: `Board.show_film(film, shots)`, one
+  row (`SceneRow`, a `QListWidget` in icon mode) per scene in story order,
+  headed "Scene n — INT. PLACE - TIME", a hint where a scene has no shot;
+  a card is the drawing (or a blank "no drawing yet"), name, size · angle ·
+  movement · lens, its mark (`mark(sid, "drawing" | "drawn" | "out of date" |
+  "failed", why)`) and its first warnings; a size slider; `show_scene(n)`.
+  Dropping a card emits `reordered(scene, ids)`; the window writes the order
+  and reads the board again (a stale record: says so, and reads it again).
+  Double-click: `open_shot(sid)`, the Panel tab. `show_film` keeps the
+  scroll, the marks and the selected card (`selected()`).
+- Live (`MainWindow.check_live`, shell/5): every `LIVE_MS` (2 s) a connection
+  kept only for it asks the database `changed()`; then the film is read again
+  and, if its shots or scenes differ, the board is rebuilt and every shot
+  that changed or came is marked out of date and queued. Drawings' records
+  alone (the queue's own writes) change nothing on the board.
+- `storyboarder/drawqueue.py` — `DrawQueue(board, state)`: a background thread
+  that draws shot after shot with one Blender kept open (the engine's `Vivo`,
+  set as `storyboard.VIVO` only while it draws); `want(shot)` (a newer version
+  of a shot still waiting takes its place), `pending()`, `idle()`, `close()`
+  (closes Blender); signals `drawing`, `drawn`, `failed`, in the window's
+  thread. A shot up to date (`storyboard.stale`) is only reported drawn.
+  Opening a film queues all its shots in story order; the status bar says
+  "Drawing <shot>… (n waiting)".
+- `storyboarder/i18n.py` — `_()`, `install(lang)`, `language()`, `read_po`,
+  `to_mo`.
+- `storyboarder/settings.py` — `store()` (an .ini in the user's settings
+  folder, never in a film), `recent()`, `add_recent(root)` (8, newest first).
+- `tests/qt_ajuda.py` — the window off screen (`QT_QPA_PLATFORM=offscreen`),
+  its settings in a temporary folder; `tests/test_janela.py`,
+  `tests/test_abrir.py`, `tests/test_ao_vivo.py` (a second process writes as
+  the writer), `tests/test_prancha.py` (`filme_neutro.make(root,
+  three=True)`: three shots in two scenes), `tests/test_fila.py` (the queue with a stand-in
+  engine), `tests/test_uma_janela.py` (the second start is a real second
+  process). In tests `storyboard.BLENDER` points at nothing, so no real
+  Blender is started, and every window is closed after each test.
+
 ### Windows
 
 From WSL, with `MOCAP_CONTRACTS` as above:
 
 - `windows/install.sh` — puts the engine, `mocap-contracts` and a venv in
-  `%LOCALAPPDATA%\mocap-storyboard-dev\` and writes `storyboard.bat` there.
+  `%LOCALAPPDATA%\mocap-storyboard-dev\` and writes `storyboard.bat` there,
+  and `storyboarder.bat [<film root> [--cena n]]`, the window (`pythonw -m
+  storyboarder` through `start`, so it returns at once and shows no
+  console).
   From then on it needs no WSL. Run it again after changing the engine.
   It reads the film's database only, where the writer saves (film-database
   writer-storage); nothing is converted before drawing.

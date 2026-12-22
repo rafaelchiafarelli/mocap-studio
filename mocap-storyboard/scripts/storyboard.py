@@ -174,6 +174,41 @@ def builds(name):
     return name in ("shot", "builder") or name.startswith("piece:")
 
 
+def tremor_of(shot):
+    return bool(re.search(r"\btrem|\bshak", planos.plain(shot["descricao"])))
+
+
+def inputs(shot, board):
+    """What a shot's drawing is made from, as name -> hash, but for the scene's own file."""
+    in_film = lambda p: p.relative_to(board.parent).as_posix()
+    seen_in_it = {k: v for k, v in shot.items() if k not in ("nome", "trecho", "descricao", "avisos")}
+    now = {"shot": digest(json.dumps(same_numbers(seen_in_it), sort_keys=True)), "builder": digest(HERE / "monta_quadro.py"),
+           "lines": digest(HERE / "traco_blender.py", HERE / "traco_svg.py"), "motion": digest(shot["movimento"], tremor_of(shot))}
+    return now | {f"piece:{in_film(p)}": digest(p) for p in pieces_of(shot, board)}
+
+
+def stale(shot, board, state):
+    """What would make draw() do something for this shot, without drawing: empty if
+    nothing (storyboarder-ui shell/3). The same rules as draw(): a scene edited by
+    hand keeps what it was built from."""
+    name = shot["arquivo"]
+    blend, svg = board / "cenas" / f"{name}.blend", board / "quadros" / f"{name}.svg"
+    old = state.read(shot["id"])
+    if old is None:
+        return ["no drawing"]
+    missing = [p.name for p in (blend, svg, svg.with_suffix(".png")) if not p.exists()]
+    if missing:
+        return missing
+    now = inputs(shot, board)
+    now["scene"] = digest(blend)
+    if now["scene"] != old.blend_hash:  # edited by hand
+        for k in ("shot", "builder"):
+            now.pop(k)
+            if k in old.inputs:
+                now[k] = old.inputs[k]
+    return outdated(old, now)
+
+
 def draw(shot, board, state, everything):
     """Returns (warnings, what was done)."""
     name = shot["arquivo"]
@@ -182,11 +217,8 @@ def draw(shot, board, state, everything):
     in_film = lambda p: p.relative_to(board.parent).as_posix()
     warn, done = list(shot["avisos"]), []
     old = state.read(shot["id"]) or mc.Drawing(shot=shot["id"])
-    tremor = bool(re.search(r"\btrem|\bshak", planos.plain(shot["descricao"])))
-    seen_in_it = {k: v for k, v in shot.items() if k not in ("nome", "trecho", "descricao", "avisos")}
-    now = {"shot": digest(json.dumps(same_numbers(seen_in_it), sort_keys=True)), "builder": digest(HERE / "monta_quadro.py"),
-           "lines": digest(HERE / "traco_blender.py", HERE / "traco_svg.py"), "motion": digest(shot["movimento"], tremor)}
-    now |= {f"piece:{in_film(p)}": digest(p) for p in pieces_of(shot, board)}
+    tremor = tremor_of(shot)
+    now = inputs(shot, board)
     made = blend.with_name(name + ".montando.blend")
     if made.exists():  # a run cut short: its scene takes the name now, if the one there is still the one it saw
         if digest(made) == old.blend_hash and (not blend.exists() or digest(blend) == old.inputs.get("scene")):

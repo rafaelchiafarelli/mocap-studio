@@ -1,6 +1,6 @@
 # storyboarder-ui — the storyboard as a program
 
-**Status:** Planned 2026-12-21, epics outlined; decisions taken 2026-12-22; `fast-preview` done 2026-12-22 (`epics/README.md`); next `shell`. Its needs are done: `film-database` epics 1-4, `film-migration/real-film` and `writer-storage` 1-7 (the writer saves in the database).
+**Status:** Planned 2026-12-21, epics outlined; decisions taken 2026-12-22; `fast-preview` done 2026-12-22 (`epics/README.md`); `shell` tasks written 2026-12-22. Its needs are done: `film-database` epics 1-4, `film-migration/real-film` and `writer-storage` 1-7 (the writer saves in the database).
 
 **Goal:** Rafael works on the storyboard alone, without touching the text: sees the whole board, changes every input of every panel and sees the result (Rafael, 2026-12-21).
 
