@@ -1,10 +1,10 @@
 # film-migration — from a folder of files to the database
 
-**Status:** Planned 2026-12-21, epics outlined. Comes right after `film-database` epics 1-4 (Rafael, 2026-12-21), before the storyboarder's screens.
+**Status:** Planned 2026-12-21; `converter` and `real-film` tasks written 2026-12-22 (`epics/README.md`). Comes right after `film-database` epics 1-4 (Rafael, 2026-12-21), before the storyboarder's screens.
 
 **Goal:** an existing film enters the database whole, and can come back out.
 
-**Repository:** `mocap-contracts` (the converter), called by the writer when it opens an old film.
+**Repository:** `mocap-contracts` (the converter of the writer's files), `mocap-storyboard` (its own files, once); later called by the writer when it opens an old film.
 
 **Rules:**
 - The script stays `script.fountain`. Everything else in JSON goes to tables; pictures, `.blend` and PDFs stay files, named by their path.
@@ -18,7 +18,7 @@
 
 ## Epics (outlined)
 
-1. `converter` — files to database and back, with the report; `pecas.json` and the `Shot` annotations included.
+1. `converter` — files to database and back, with the report; the `Shot` annotations included; `pecas.json` by the storyboard itself, since its format is the storyboard's.
 2. `real-film` — a copy of Rafael's film first, then the film itself; he judges the result.
 3. `opening-old-films` — the writer offers the migration on opening, with the backup; together with `film-database/writer-storage`.
 
