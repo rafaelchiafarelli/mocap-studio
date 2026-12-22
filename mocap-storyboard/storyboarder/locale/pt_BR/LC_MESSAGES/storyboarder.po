@@ -103,3 +103,33 @@ msgstr "Desenhando {shot}…"
 
 msgid " ({n} waiting)"
 msgstr " ({n} na fila)"
+
+msgid "Scene {n}"
+msgstr "Cena {n}"
+
+msgid "Scene {n} — {heading}"
+msgstr "Cena {n} — {heading}"
+
+msgid "Size"
+msgstr "Tamanho"
+
+msgid "No shot marked yet. In the writer: select a passage, Ctrl+Shift+A, kind Shot."
+msgstr "Nenhum plano marcado ainda. No writer: selecione um trecho, Ctrl+Shift+A, tipo Shot."
+
+msgid "drawing…"
+msgstr "desenhando…"
+
+msgid "● out of date"
+msgstr "● desatualizado"
+
+msgid "not drawn: {why}"
+msgstr "não desenhado: {why}"
+
+msgid "{shot}: its parameters come in the next part of the storyboarder."
+msgstr "{shot}: os parâmetros chegam na próxima parte do storyboarder."
+
+msgid "The writer changed these shots meanwhile: the board was read again. Drag the card again."
+msgstr "O writer mudou estes planos enquanto isso: a prancha foi lida de novo. Arraste o quadro outra vez."
+
+msgid "no drawing yet"
+msgstr "ainda sem desenho"

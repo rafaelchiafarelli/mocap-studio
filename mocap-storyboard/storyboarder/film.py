@@ -48,3 +48,21 @@ def open_film(root):
     if not film.database:
         raise Refused(_("The database of {root} has no script yet: open the film in the writer and save it.").format(root=root))
     return film
+
+
+def reorder(film, ids):
+    """The shots ids, all of one scene, in this order on the board: ShotPicture.order
+    1, 2, 3... in one group, as the storyboarder (shell/4). Raises StaleRecord if
+    the writer saved one of them meanwhile; nothing is written then."""
+    import mocap_contracts as mc
+    from mocap_contracts import db
+    with db.open(film.database, program="storyboarder") as d, d.group():
+        for n, sid in enumerate(ids, 1):
+            seen = d.shot_pictures.read(sid)
+            if seen is None:
+                d.shot_pictures.create(mc.ShotPicture(shot=sid, order=n))
+            elif not seen.HasField("order") or seen.order != n:
+                new = mc.ShotPicture()
+                new.CopyFrom(seen)
+                new.order = n
+                d.shot_pictures.update(new, seen=seen)
