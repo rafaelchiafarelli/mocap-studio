@@ -11,9 +11,6 @@ msgstr "Storyboarder"
 msgid "Open a film to see its board: File → Open film…"
 msgstr "Abra um filme para ver a prancha: Arquivo → Abrir filme…"
 
-msgid "A shot's drawing and its parameters, from the Board."
-msgstr "O desenho de um quadro e seus parâmetros, a partir da Prancha."
-
 msgid "The film's characters, sets and props, and their pieces."
 msgstr "Os personagens, cenários e objetos do filme, e suas peças."
 
@@ -125,11 +122,92 @@ msgstr "● desatualizado"
 msgid "not drawn: {why}"
 msgstr "não desenhado: {why}"
 
-msgid "{shot}: its parameters come in the next part of the storyboarder."
-msgstr "{shot}: os parâmetros chegam na próxima parte do storyboarder."
-
 msgid "The writer changed these shots meanwhile: the board was read again. Drag the card again."
 msgstr "O writer mudou estes planos enquanto isso: a prancha foi lida de novo. Arraste o quadro outra vez."
 
 msgid "no drawing yet"
 msgstr "ainda sem desenho"
+
+msgid "(none)"
+msgstr "(nenhum)"
+
+msgid "(normal)"
+msgstr "(normal)"
+
+msgid "(the whole element)"
+msgstr "(o elemento inteiro)"
+
+msgid "Angle"
+msgstr "Ângulo"
+
+msgid "Aspect ratio"
+msgstr "Proporção"
+
+msgid "Camera"
+msgstr "Câmera"
+
+msgid "Camera side"
+msgstr "Lado da câmera"
+
+msgid "Characters"
+msgstr "Personagens"
+
+msgid "Double-click a shot on the Board to open it here."
+msgstr "Dê um duplo clique num plano da Prancha para abri-lo aqui."
+
+msgid "Dutch tilt"
+msgstr "Inclinação holandesa"
+
+msgid "Framing"
+msgstr "Enquadramento"
+
+msgid "Key"
+msgstr "Chave de luz"
+
+msgid "Lens"
+msgstr "Lente"
+
+msgid "Light"
+msgstr "Luz"
+
+msgid "Looking at"
+msgstr "Olhando para"
+
+msgid "Movement"
+msgstr "Movimento"
+
+msgid "Next ▶"
+msgstr "Próximo ▶"
+
+msgid "Point of view"
+msgstr "Ponto de vista"
+
+msgid "Position as written: {words}"
+msgstr "Posição como escrita: {words}"
+
+msgid "Props"
+msgstr "Objetos"
+
+msgid "Seen by"
+msgstr "Visto por"
+
+msgid "Set's light"
+msgstr "Luz do cenário"
+
+msgid "The writer was saving this shot: it was read again. Change it again."
+msgstr "O writer estava salvando este plano: ele foi lido de novo. Mude outra vez."
+
+msgid "Variation"
+msgstr "Variação"
+
+msgid "Who"
+msgstr "Quem"
+
+msgid "◀ Previous"
+msgstr "◀ Anterior"
+
+msgid "in use: {value}"
+msgstr "em uso: {value}"
+
+msgid "— in use: {value}"
+msgstr "— em uso: {value}"
