@@ -136,3 +136,21 @@ def test_estado_json_is_readable(board):
     f = board.root / "estado.json"
     if f.exists():
         assert json.loads(f.read_text(encoding="utf-8"))["annotation-w-1"]["warnings"] == ["da cena"]
+
+
+def test_what_is_out_of_date_is_known_without_drawing(board):
+    state = board.state()
+    assert engine.stale(shot(), board.root, state) == ["no drawing"]
+    board.run(shot())
+    assert engine.stale(shot(), board.root, board.state()) == []
+    assert engine.stale(shot(tamanho="long"), board.root, board.state()) == ["shot"]
+    (board.root / "quadros" / "1_S1.png").unlink()
+    assert engine.stale(shot(), board.root, board.state()) == ["1_S1.png"]
+
+
+def test_a_scene_edited_by_hand_is_out_of_date_only_for_its_lines(board):
+    board.run(shot())
+    (board.root / "cenas" / "1_S1.blend").write_text("by hand")
+    assert engine.stale(shot(tamanho="long"), board.root, board.state()) == ["scene"]
+    board.run(shot(tamanho="long"))
+    assert engine.stale(shot(tamanho="long"), board.root, board.state()) == []

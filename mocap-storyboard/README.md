@@ -91,6 +91,9 @@ no record is never rebuilt, and a run cut short is finished by the next one.
   character, prop or mark of the set; Portuguese or English), point of view
   and lens. What has no piece enters as a mannequin or a labelled box.
 - `scripts/storyboard.py` — runs both and the line engine, and writes the page.
+  `inputs(shot, board)` is what a drawing is made from; `stale(shot, board,
+  state)` says what would make `draw` do something, without drawing (empty:
+  up to date), with `draw`'s rules for a scene edited by hand.
 - `scripts/filme_neutro.py <empty folder>` — a neutral film in its database,
   marked as kept there (`film.json` storage):
   one scene, one shot of a character (a mannequin) with a prop (a box). For
@@ -144,13 +147,23 @@ compiled in memory; `STORYBOARDER_LANG` or the system's language).
   database, or `Refused` with the reason in words: no or unreadable
   `film.json`, a film still in files, a Windows disk from WSL, a busy
   database (tried once more after `BUSY_WAIT`), a newer one, no script yet.
+- `storyboarder/drawqueue.py` — `DrawQueue(board, state)`: a background thread
+  that draws shot after shot with one Blender kept open (the engine's `Vivo`,
+  set as `storyboard.VIVO` only while it draws); `want(shot)` (a newer version
+  of a shot still waiting takes its place), `pending()`, `idle()`, `close()`
+  (closes Blender); signals `drawing`, `drawn`, `failed`, in the window's
+  thread. A shot up to date (`storyboard.stale`) is only reported drawn.
+  Opening a film queues all its shots in story order; the status bar says
+  "Drawing <shot>… (n waiting)".
 - `storyboarder/i18n.py` — `_()`, `install(lang)`, `language()`, `read_po`,
   `to_mo`.
 - `storyboarder/settings.py` — `store()` (an .ini in the user's settings
   folder, never in a film), `recent()`, `add_recent(root)` (8, newest first).
 - `tests/qt_ajuda.py` — the window off screen (`QT_QPA_PLATFORM=offscreen`),
   its settings in a temporary folder; `tests/test_janela.py`,
-  `tests/test_abrir.py`.
+  `tests/test_abrir.py`, `tests/test_fila.py` (the queue with a stand-in
+  engine). In tests `storyboard.BLENDER` points at nothing, so no real
+  Blender is started, and every window is closed after each test.
 
 ### Windows
 
