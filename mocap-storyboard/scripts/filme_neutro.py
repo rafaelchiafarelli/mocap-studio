@@ -3,7 +3,8 @@
 python filme_neutro.py <empty folder>
 
 One scene, one shot of a character with a prop, in the film's database: made
-as the old writer's files, then converted, as the tests do. Nothing of any
+as the old writer's files, then converted, as the tests do, and marked as kept
+in its database (film.json storage), as the writer's films are. Nothing of any
 real film. The character has no piece (a mannequin), the prop none (a box).
 """
 import json
@@ -62,6 +63,10 @@ def make(root):
     if p.problems:
         raise SystemExit(f"conversion: {p.problems}")
     migrar.migrate(root)
+    # kept in its database from now on, as the writer's films are (writer-storage)
+    index = mc.from_json(mc.Film, (root / "film.json").read_text(encoding="utf-8"))
+    index.storage = mc.FilmStorage.Value("FILM_STORAGE_DATABASE")
+    (root / "film.json").write_text(mc.to_json(index), encoding="utf-8")
     return root
 
 

@@ -91,7 +91,8 @@ no record is never rebuilt, and a run cut short is finished by the next one.
   character, prop or mark of the set; Portuguese or English), point of view
   and lens. What has no piece enters as a mannequin or a labelled box.
 - `scripts/storyboard.py` — runs both and the line engine, and writes the page.
-- `scripts/filme_neutro.py <empty folder>` — a neutral film in its database:
+- `scripts/filme_neutro.py <empty folder>` — a neutral film in its database,
+  marked as kept there (`film.json` storage):
   one scene, one shot of a character (a mannequin) with a prop (a box). For
   measuring and trying the engine; nothing of a real film
   (`tests/test_filme_neutro.py`).
@@ -135,14 +136,21 @@ compiled in memory; `STORYBOARDER_LANG` or the system's language).
 
 - `storyboarder/__init__.py` — puts `scripts/` and `mocap-contracts` on the path.
 - `storyboarder/app.py` — `MainWindow`: File (Open film…, Recent films,
-  Quit), Help (About); tabs Board, Panel, Elements, Output; status bar; the
-  window's place kept. `parse`, `main`.
+  Film problems…, Quit), Help (About); tabs Board, Panel, Elements, Output;
+  status bar; the window's place kept. `open_film(root, scene)` shows a film
+  or says why not; its problems in a dialog. `parse`, `main` (a film on the
+  command line is opened).
+- `storyboarder/film.py` — `open_film(root)`: the engine's Film read from its
+  database, or `Refused` with the reason in words: no or unreadable
+  `film.json`, a film still in files, a Windows disk from WSL, a busy
+  database (tried once more after `BUSY_WAIT`), a newer one, no script yet.
 - `storyboarder/i18n.py` — `_()`, `install(lang)`, `language()`, `read_po`,
   `to_mo`.
 - `storyboarder/settings.py` — `store()` (an .ini in the user's settings
   folder, never in a film), `recent()`, `add_recent(root)` (8, newest first).
 - `tests/qt_ajuda.py` — the window off screen (`QT_QPA_PLATFORM=offscreen`),
-  its settings in a temporary folder; `tests/test_janela.py`.
+  its settings in a temporary folder; `tests/test_janela.py`,
+  `tests/test_abrir.py`.
 
 ### Windows
 

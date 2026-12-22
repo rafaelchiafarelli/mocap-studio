@@ -58,3 +58,42 @@ msgstr "Sobre"
 
 msgid "Storyboarder {version}: the film's storyboard from its shots."
 msgstr "Storyboarder {version}: o storyboard do filme a partir dos seus planos."
+
+msgid "{root} is not a film: it has no film.json."
+msgstr "{root} não é um filme: não tem film.json."
+
+msgid "The film.json of {root} cannot be read: {error}"
+msgstr "O film.json de {root} não pode ser lido: {error}"
+
+msgid "{root} keeps its records in files, from an older writer: convert it first (python -m mocap_contracts.film_convert \"{root}\" --do)."
+msgstr "{root} guarda os registros em arquivos, de um writer antigo: converta-o antes (python -m mocap_contracts.film_convert \"{root}\" --do)."
+
+msgid "{root} is on a Windows disk: open it in the storyboarder on Windows, not in WSL."
+msgstr "{root} está num disco do Windows: abra-o no storyboarder do Windows, não no WSL."
+
+msgid "The database of {root} is busy: another program is saving. Try again in a moment."
+msgstr "O banco de {root} está ocupado: outro programa está gravando. Tente de novo daqui a pouco."
+
+msgid "{root} was saved by a newer version: update the storyboarder."
+msgstr "{root} foi gravado por uma versão mais nova: atualize o storyboarder."
+
+msgid "{root} cannot be read: {error}"
+msgstr "{root} não pode ser lido: {error}"
+
+msgid "The database of {root} has no script yet: open the film in the writer and save it."
+msgstr "O banco de {root} ainda não tem roteiro: abra o filme no writer e salve."
+
+msgid "Film &problems…"
+msgstr "&Problemas do filme…"
+
+msgid "Open film"
+msgstr "Abrir filme"
+
+msgid "{film} — Storyboarder"
+msgstr "{film} — Storyboarder"
+
+msgid "Film problems"
+msgstr "Problemas do filme"
+
+msgid "{n} problems in {film}:"
+msgstr "{n} problemas em {film}:"
