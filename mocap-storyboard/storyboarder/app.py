@@ -49,6 +49,7 @@ class MainWindow(QMainWindow):
         self.panel.edited.connect(self.edit_shot)
         self.panel.step.connect(self.step_shot)
         self.panel.open_blender.connect(self.open_in_blender)
+        self.panel.rebuild.connect(self.rebuild_shot)
         self.scenes = handwork.Watcher()  # saves made in Blender (open-in-blender/1)
         self.elements = placeholder(_("The film's characters, sets and props, and their pieces."))
         self.output = placeholder(_("The board as a page or a PDF."))
@@ -176,6 +177,27 @@ class MainWindow(QMainWindow):
             self.panel.say(_("Blender could not be started: {why}").format(why=e))
             return
         self.panel.say(_("Opened in Blender: save there and the drawing follows."))
+
+    def rebuild_shot(self, sid):
+        """Back to the scene built from the parameters: the hand-made one kept beside it."""
+        s = next((x for x in self.shots if x["id"] == sid), None)
+        if s is None:
+            return
+        path = handwork.scene_file(self.film.root / "storyboard", s)
+        asked = QMessageBox.question(self, _("Rebuild from the parameters"), _(
+            "Build {shot} again from its parameters? The scene edited by hand is kept beside it, renamed.").format(shot=s["nome"]))
+        if asked != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            kept = handwork.keep_aside(path) if path.exists() else None
+        except OSError as e:
+            self.panel.say(_("The scene could not be renamed (is it open in Blender? close it there first): {why}").format(why=e))
+            return
+        self.board.by_hand.discard(sid)
+        self.board.mark(sid, "out of date")
+        self.queue.want(s, first=True)
+        self.show_panel(sid)
+        self.panel.say(_("The scene edited by hand is kept as {name}.").format(name=kept.name) if kept else "")
 
     def after_drawing(self, sid, *_rest):
         """A drawing done: whether its scene is the engine's or Rafael's; its file counts as seen."""
