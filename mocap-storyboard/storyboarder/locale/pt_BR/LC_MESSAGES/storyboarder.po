@@ -244,3 +244,39 @@ msgstr "Não foi possível renomear a cena (está aberta no Blender? feche lá a
 
 msgid "The scene edited by hand is kept as {name}."
 msgstr "A cena editada à mão ficou guardada como {name}."
+
+msgid "not drawn yet"
+msgstr "ainda não desenhado"
+
+msgid "page {n} of {total}"
+msgstr "página {n} de {total}"
+
+msgid "Each scene on a new page"
+msgstr "Cada cena numa página nova"
+
+msgid "Save PDF…"
+msgstr "Salvar PDF…"
+
+msgid "Shots a page"
+msgstr "Planos por página"
+
+msgid "No shots to print yet."
+msgstr "Ainda não há planos para imprimir."
+
+msgid "{n} pages"
+msgstr "{n} páginas"
+
+msgid "Save PDF"
+msgstr "Salvar PDF"
+
+msgid "PDF (*.pdf)"
+msgstr "PDF (*.pdf)"
+
+msgid "The PDF could not be written: {why}"
+msgstr "Não foi possível gravar o PDF: {why}"
+
+msgid "Saved {name} ({n} pages)."
+msgstr "Salvo {name} ({n} páginas)."
+
+msgid "1 page"
+msgstr "1 página"

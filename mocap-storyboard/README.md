@@ -216,6 +216,19 @@ compiled in memory; `STORYBOARDER_LANG` or the system's language).
   was read is read again and only these fields are put on it (`StaleRecord`,
   3 tries); a value the catalog refuses is `ValueError` naming the field,
   nothing written.
+- `storyboarder/output.py` — the board as pages (output/1): `layout(shots,
+  per_page, scene_pages)` (2, 4 or 6 a page; a scene on a new page, its
+  heading on top, or the scenes running on), `paint(painter, rect, film,
+  page, n, total, board_dir, per_page)` (each drawing in its proportion,
+  name and camera line, the passage and description cut to three lines, a
+  shot not drawn yet an empty frame; the film's name, date and "page n of
+  m" at the foot), `pdf(path, …)` (A4 landscape, 300 dpi, `QPdfWriter`,
+  written to `<name>.novo` and renamed).
+- `storyboarder/outputtab.py` — the Output tab (output/2): shots a page (6 /
+  4 / 2) and a page per scene, kept in the settings; the pages drawn as
+  they will print (`output.paint`), again when the board changes, only
+  while the tab is shown; Save PDF… (`<film>-storyboard.pdf` proposed in the
+  film's folder, then the last folder used).
 - `storyboarder/panel.py` — the Panel tab (panel/2): the drawing large
   with "drawing…" / out of date / not drawn and its warnings; the shot's
   name, scene heading, passage (read only), description and position as
@@ -238,7 +251,8 @@ compiled in memory; `STORYBOARDER_LANG` or the system's language).
   engine), `tests/test_uma_janela.py` (the second start is a real second
   process), `tests/test_plano_mudar.py` (`shot.py`, a writer's save
   meanwhile kept), `tests/test_painel.py` (the Panel tab), `tests/test_a_mao.py` (Open in
-  Blender, a save followed, edited by hand said, the way back). In tests `storyboard.BLENDER` points at nothing, so no real
+  Blender, a save followed, edited by hand said, the way back), `tests/test_saida.py` (layouts, a PDF), `tests/test_aba_saida.py` (the
+  Output tab). In tests `storyboard.BLENDER` points at nothing, so no real
   Blender is started, and every window is closed after each test.
 
 ### Windows
