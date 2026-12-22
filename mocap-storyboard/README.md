@@ -75,6 +75,14 @@ no record is never rebuilt, and a run cut short is finished by the next one.
   character, prop or mark of the set; Portuguese or English), point of view
   and lens. What has no piece enters as a mannequin or a labelled box.
 - `scripts/storyboard.py` — runs both and the line engine, and writes the page.
+- `scripts/filme_neutro.py <empty folder>` — a neutral film in its database:
+  one scene, one shot of a character (a mannequin) with a prop (a box). For
+  measuring and trying the engine; nothing of a real film
+  (`tests/test_filme_neutro.py`).
+- `scripts/medir.py <film root> | --neutro <empty folder> [--vezes 5]` — where
+  a panel's time goes: the film's first shot built and drawn N times, the
+  seconds of each step (Blender's start measured alone, building, lines and
+  passes, ink, PNG, the rest) and the medians (storyboarder-ui fast-preview/1).
 - `scripts/migrar.py <film root> [--fazer]` — once per film, after the
   writer's files were converted (`python -m mocap_contracts.film_convert`):
   `pecas.json` to the pieces, light states and settings, `estado.json` to the
