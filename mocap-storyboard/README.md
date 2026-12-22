@@ -102,6 +102,9 @@ From WSL, with `MOCAP_CONTRACTS` as above:
 - `windows/install.sh` — puts the engine, `mocap-contracts` and a venv in
   `%LOCALAPPDATA%\mocap-storyboard-dev\` and writes `storyboard.bat` there.
   From then on it needs no WSL. Run it again after changing the engine.
+  For a film with a database, `storyboard.bat` first brings what changed in
+  the writer's files into it (`python -m mocap_contracts.film_convert --do`),
+  until the writer saves in the database itself.
 - `windows/test.sh [pytest args]` — the tests with the Windows Python, on a
   copy of their own (`src\`), not the installed one (`app\`).
 - `windows/env.sh` — sourced by both: one venv per lockfile.
