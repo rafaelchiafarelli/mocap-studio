@@ -118,7 +118,9 @@ Python**, which is not ours: **Blender 5.2.2 bundles Python 3.13.13 and numpy
   WSL). It starts the Windows Blender and shares the film's database with the
   writer, and a database written from Windows and WSL at once fails
   (`initiatives/film-database/proof/README.md`). Its venv in WSL is for tests
-  and for a film that has no database yet.
+  and for a film that has no database yet. Its window is PySide6-Essentials
+  6.12.1 (Qt for Python, LGPL-3.0: commercial use allowed, linked as the
+  wheels ship it; storyboarder-ui shell/1, 2026-12-22).
 - Blender runs on **Windows** for now. The Linux archive gets added only if that changes.
 - Blender 5.2.2 runs the FreeMoCap add-on `v2026.04.1041` headless (verified
   2026-10-12 on FreeMoCap's test recording). It sets the scene to 24 fps; our

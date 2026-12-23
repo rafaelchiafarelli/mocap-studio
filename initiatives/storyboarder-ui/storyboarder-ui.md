@@ -1,6 +1,6 @@
 # storyboarder-ui — the storyboard as a program
 
-**Status:** Planned 2026-12-21, epics outlined; decisions taken 2026-12-22; `fast-preview` tasks written 2026-12-22 (`epics/README.md`). Its needs are done: `film-database` epics 1-4, `film-migration/real-film` and `writer-storage` 1-7 (the writer saves in the database).
+**Status:** Planned 2026-12-21, epics outlined; decisions taken 2026-12-22; `fast-preview` done 2026-12-22 (`epics/README.md`); `shell` tasks written 2026-12-22. Its needs are done: `film-database` epics 1-4, `film-migration/real-film` and `writer-storage` 1-7 (the writer saves in the database).
 
 **Goal:** Rafael works on the storyboard alone, without touching the text: sees the whole board, changes every input of every panel and sees the result (Rafael, 2026-12-21).
 
@@ -32,5 +32,6 @@
 1. **Screens with PySide6 (Qt)**: Python only, native, shows SVG; LGPL-3.0, commercial use allowed.
 2. **English on screen with a pt-BR translation**, as in the writer.
 3. **Stays in `mocap-studio`**, in `mocap-storyboard/`: no repository of its own.
+4. **The panel redraws by itself** after every change, with a "drawing…" mark; quick changes in a row are drawn once. A change takes 3-4 s with Blender kept open (`fast-preview`).
 
 **Gate:** Rafael makes the storyboard of one real scene without editing the script and without a `.bat`.
