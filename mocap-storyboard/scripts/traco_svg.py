@@ -92,13 +92,16 @@ def camera_marks(move, W, H, k):
     return []
 
 
-def main():
+def main(argv=None):
+    """argv None: the command line, and the layers' counts printed."""
+    global rng
+    rng = np.random.default_rng(4)  # each drawing from the same start, in a new process or not
     a = argparse.ArgumentParser()
     a.add_argument("folder")
     a.add_argument("out")
     a.add_argument("--tremor")
     a.add_argument("--camera", default="static")
-    a = a.parse_args()
+    a = a.parse_args(argv)
     info = json.load(open(os.path.join(a.folder, "strokes.json")))
     z = np.load(os.path.join(a.folder, "passes.npz"))
     W, H = info["width"], info["height"]
@@ -201,7 +204,8 @@ def main():
     for name, shapes in layers:
         out.append(f'<g inkscape:groupmode="layer" inkscape:label="{name}">' + "\n".join(s for s in shapes if s) + "</g>")
     open(a.out, "w", encoding="utf-8").write("\n".join(out) + "</svg>\n")
-    print({n: len(v) for n, v in layers})
+    if argv is None:
+        print({n: len(v) for n, v in layers})
 
 
 if __name__ == "__main__":
