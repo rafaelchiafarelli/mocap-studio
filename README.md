@@ -65,7 +65,10 @@ of a five-panel page; scripts here, scene and renders in the film root.
 Open: skin too smooth, jagged brows, props too clean, empty backgrounds,
 and the hard test, a bare face that talks. The scripts are still written
 for that one scene. An earlier SDXL + ComfyUI attempt, replaced the same
-day, never rendered (its weights were failed downloads).
+day, never rendered (its weights were failed downloads). Since 2026-12-22
+it is also a program, the storyboarder: board, panel, open in Blender and
+PDF output, on the film's database it shares with the writer
+(`initiatives/storyboarder-ui/`).
 
 **Capture** ([`mocap-capture`](mocap-capture),
 [`mocap-camera-app`](mocap-camera-app), [`mocap-extract`](mocap-extract),
