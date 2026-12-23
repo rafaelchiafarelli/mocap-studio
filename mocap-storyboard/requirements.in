@@ -2,6 +2,8 @@
 numpy==2.3.4
 opencv-python-headless==5.1.0.95
 resvg_py==0.5.0
+# the storyboarder's window (storyboarder-ui shell/1); LGPL-3.0, Qt modules only
+PySide6-Essentials==6.12.1
 # mocap-contracts'
 protobuf==4.25.9
 grpcio==1.86.1
